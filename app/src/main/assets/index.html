@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مصاريفي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مصاريفي">
+<style>
+:root{--bg:#f4f5f9;--card:#fff;--tx:#14161f;--mu:#6b7280;--bd:#e5e7ee;--pr:#4f46e5;--prt:#fff;--neg:#dc2626;--pos:#16a34a;--ch:#eef0f6;--sh:0 1px 2px rgba(20,22,31,.06),0 4px 14px rgba(20,22,31,.05)}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1017;--card:#181b25;--tx:#eef0f6;--mu:#98a0b3;--bd:#262a38;--pr:#818cf8;--prt:#0e1017;--neg:#f87171;--pos:#4ade80;--ch:#222635;--sh:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:16px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:520px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(96px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.mon{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:999px;box-shadow:var(--sh);padding:3px}
+.mon button{width:36px;height:36px;border-radius:50%;font-size:18px;color:var(--mu)}
+.mon b{min-width:112px;text-align:center;font-weight:700;font-size:15px}
+.st{font-size:12px;color:var(--mu);background:var(--card);border-radius:999px;padding:6px 10px;box-shadow:var(--sh)}
+</style>
+<div id="app">
+  <div class="top">
+    <div class="mon"><button data-act="next" aria-label="الشهر اللي بعده">›</button><b id="mlabel"></b><button data-act="prev" aria-label="الشهر اللي قبله">‹</button></div>
+    <div class="st" id="st">📱 على الجهاز</div>
+  </div>
+  <div id="view"></div>
+</div>
+
+<style>
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh);margin-bottom:12px}
+.hero{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border:0}
+.hero .lb{opacity:.8;font-size:14px}
+.hero .big{font-size:36px;font-weight:800;line-height:1.2;margin:2px 0 8px}
+.hero .sub{font-size:14px;opacity:.9;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bar{height:8px;border-radius:99px;background:rgba(127,127,160,.22);overflow:hidden;margin:10px 0 2px}
+.bar i{display:block;height:100%;border-radius:99px;background:currentColor}
+.hero .bar{background:rgba(255,255,255,.25)}.hero .bar i{background:#fff}
+.btn{background:var(--pr);color:var(--prt);border-radius:14px;padding:13px 18px;font-weight:700;width:100%}
+.btn.ghost{background:var(--ch);color:var(--tx)}
+.btn.danger{background:var(--neg);color:#fff}
+.sm{font-size:13px;padding:7px 12px;border-radius:999px;background:var(--ch);color:var(--tx);font-weight:500}
+.ws{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.w{background:var(--card);border-radius:18px;padding:12px 10px;box-shadow:var(--sh)}
+.w .n{font-size:12.5px;color:var(--mu);display:flex;align-items:center;gap:5px;font-weight:500}
+.w .n s{width:9px;height:9px;border-radius:50%;display:inline-block}
+.w .v{font-size:19px;font-weight:800;margin:4px 0 0;direction:ltr;text-align:right}
+.w .v.neg{color:var(--neg)}
+.w .f{font-size:11.5px;color:var(--mu)}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 8px}
+.sec h3{margin:0;font-size:16px}
+.hero h2{margin:0 0 6px;font-size:21px}.hero p{margin:0 0 14px;opacity:.92;line-height:1.6}
+.hero .btn{background:#fff;color:#4f46e5}
+.day{font-size:13px;color:var(--mu);margin:14px 6px 6px;font-weight:500}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:11px 12px;margin-bottom:6px;width:100%;text-align:right;box-shadow:var(--sh)}
+.row .ic{width:42px;height:42px;border-radius:13px;background:var(--ch);display:grid;place-items:center;font-size:20px;flex:none}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t small{color:var(--mu);font-size:12.5px}
+.row .a{font-weight:800;direction:ltr;font-size:16px}
+.neg{color:var(--neg)}.pos{color:var(--pos)}
+.empty{text-align:center;color:var(--mu);padding:28px 10px;line-height:1.7}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.chip{padding:8px 13px;border-radius:999px;background:var(--ch);font-size:14px;font-weight:500;border:2px solid transparent}
+.chip.on{border-color:var(--pr);background:color-mix(in srgb,var(--pr) 14%,transparent);font-weight:700}
+.br{margin-bottom:12px}
+.br .h{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.br .bar{margin:0;background:var(--ch)}
+.br .bar i{background:var(--pr)}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bd);font-size:15px}
+.kv:last-child{border:0}
+.kv b{direction:ltr}
+</style>
+<style>
+nav{position:fixed;inset-inline:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;align-items:center}
+.nb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;color:var(--mu);font-weight:500}
+.nb span{font-size:21px;line-height:1}
+.nb.on{color:var(--pr);font-weight:700}
+.fab{justify-self:center;width:56px;height:56px;border-radius:50%;background:var(--pr);color:var(--prt);font-size:30px;line-height:1;box-shadow:0 6px 18px rgba(79,70,229,.45);margin-top:-26px}
+.wrap{position:fixed;inset:0;background:rgba(10,12,20,.5);z-index:10;display:none;align-items:flex-end;justify-content:center}
+.wrap.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sh b{font-size:18px}.sh button{width:36px;height:36px;border-radius:50%;background:var(--ch)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--ch);border-radius:14px;padding:4px;margin-bottom:14px}
+.seg button{padding:9px 0;border-radius:11px;font-weight:500;font-size:14.5px}
+.seg button.on{background:var(--card);font-weight:700;box-shadow:var(--sh)}
+.lab{font-size:13px;color:var(--mu);margin:2px 2px 6px;display:block}
+.inp{width:100%;background:var(--ch);border:2px solid transparent;border-radius:14px;padding:12px 14px;margin-bottom:12px;outline:0}
+.inp:focus{border-color:var(--pr)}
+.amt{font-size:30px;font-weight:800;text-align:center;direction:ltr}
+.al{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.al span{width:112px;font-weight:500;font-size:14.5px}
+.al .inp{margin:0;direction:ltr;text-align:right;font-weight:700}
+.tot{display:flex;justify-content:space-between;font-weight:700;margin:6px 2px 14px}
+textarea.inp{height:150px;direction:ltr;font-size:12px;resize:none}
+.toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:20;font-size:14px;font-weight:500;display:none}
+.toast.show{display:block}
+</style>
+<nav><div>
+  <button class="nb on" data-tab="home" data-act="tab"><span>🏠</span>الرئيسية</button>
+  <button class="nb" data-tab="log" data-act="tab"><span>🧾</span>السجل</button>
+  <button class="nb" data-tab="rep" data-act="tab"><span>📊</span>التقرير</button>
+  <button class="fab" data-act="add" aria-label="تسجيل جديد">+</button>
+</div></nav>
+<div class="wrap" id="wrap"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const W={insta:{n:'إنستا باي',c:'#7c3aed'},voda:{n:'فودافون كاش',c:'#e11d48'},cash:{n:'كاش',c:'#16a34a'}};
+const WK=['insta','voda','cash'];
+const CATS=[['food','🍔','أكل وشرب'],['groc','🛒','سوبرماركت'],['trans','🚕','مواصلات'],['bills','💡','فواتير'],['subs','📱','رصيد واشتراكات'],['health','💊','صحة'],['home','🏠','بيت'],['clothes','👕','ملابس'],['fun','🎬','ترفيه'],['edu','📚','تعليم'],['gift','🎁','هدايا'],['other','🧾','أخرى']];
+const CAT=id=>{const c=CATS.find(x=>x[0]===id)||CATS[CATS.length-1];return{i:c[1],n:c[2]}};
+const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const WD=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+const $=s=>document.querySelector(s), g=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round((n+Number.EPSILON)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+const num=s=>{const t=String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,،]/g,'').replace(/٫/g,'.').replace(/[^0-9.]/g,'');const v=parseFloat(t);return isFinite(v)?v:0};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const ymKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+const shiftM=(k,n)=>{const[y,m]=k.split('-').map(Number);return ymKey(new Date(y,m-1+n,1))};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- التخزين ---------- */
+const LS='masarifi_v1';
+let state={months:{},lw:'cash'};
+try{const r=localStorage.getItem(LS);if(r){const p=JSON.parse(r);if(p&&p.months)state=p}}catch(e){}
+let cur=ymKey(new Date()),tab='home',wf='all';
+const getM=k=>{if(!state.months[k])state.months[k]={k,alloc:{insta:0,voda:0,cash:0},exp:[],u:0};return state.months[k]};
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}};
+function setSt(s){g('st').textContent='📱 على الجهاز'}
+function touch(k){state.months[k].u=Date.now();saveLocal()}
+function restore(txt){
+  const p=JSON.parse(txt);if(!p||typeof p.months!=='object')throw new Error('bad');
+  for(const k of Object.keys(p.months)){const m=p.months[k];if(!m||!m.alloc||!Array.isArray(m.exp))throw new Error('bad')}
+  state={months:p.months,lw:p.lw||'cash'};saveLocal();
+}
+
+/* ---------- الحسابات ---------- */
+const r2=n=>Math.round(n*100)/100+0;
+/* الباقي من كل الشهور اللي قبل الشهر k، لكل محفظة */
+function carryOf(k){
+  let c={insta:0,voda:0,cash:0};
+  for(const x of Object.keys(state.months).filter(x=>x<k).sort())c=calc(state.months[x],c).b;
+  return c;
+}
+function calc(m,carry=carryOf(m.k)){
+  const start={},b={};for(const k of WK)start[k]=b[k]=r2(carry[k]+(+m.alloc[k]||0));
+  const carried=r2(carry.insta+carry.voda+carry.cash);
+  let total=r2(b.insta+b.voda+b.cash),spent=0;const cat={},ws={insta:0,voda:0,cash:0};let big=null;
+  for(const e of m.exp){
+    if(e.k==='out'){b[e.w]-=e.a;spent+=e.a;cat[e.c]=(cat[e.c]||0)+e.a;ws[e.w]+=e.a;if(!big||e.a>big.a)big=e}
+    else if(e.k==='in'){b[e.w]+=e.a;total+=e.a}
+    else if(e.k==='tr'){b[e.w]-=e.a;b[e.w2]+=e.a}
+  }
+  for(const k of WK)b[k]=r2(b[k]);
+  return{b,start,carried,total,spent,cat,ws,big,left:r2(b.insta+b.voda+b.cash)};
+}
+const sorted=m=>m.exp.slice().sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:y.ts-x.ts);
+function dayLabel(d){
+  if(d===today())return'النهارده';
+  const t=new Date();t.setDate(t.getDate()-1);if(d===t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()))return'امبارح';
+  const x=new Date(d+'T00:00:00');return WD[x.getDay()]+' '+x.getDate()+' '+MN[x.getMonth()];
+}
+
+/* ---------- الشاشات ---------- */
+function rowH(e){
+  let ic,t,sub,a,cls;
+  if(e.k==='out'){const c=CAT(e.c);ic=c.i;t=e.n||c.n;sub=W[e.w].n+(e.n?' · '+c.n:'');a='−'+fmt(e.a);cls='neg'}
+  else if(e.k==='in'){ic='➕';t=e.n||'دخل إضافي';sub=W[e.w].n;a='+'+fmt(e.a);cls='pos'}
+  else{ic='🔁';t=e.n||'تحويل';sub='من '+W[e.w].n+' إلى '+W[e.w2].n;a=fmt(e.a);cls=''}
+  return`<button class="row" data-act="edit" data-id="${esc(e.id)}"><div class="ic">${ic}</div><div class="t"><b>${esc(t)}</b><small>${esc(sub)}</small></div><div class="a ${cls}">${a}</div></button>`;
+}
+function homeH(m,c){
+  let h='';
+  const salary=WK.some(k=>m.alloc[k]>0),has=salary||m.exp.length||WK.some(k=>c.start[k]);
+  if(!has)return`<div class="card hero"><h2>ابدأ الشهر 👋</h2><p>اكتب مرتبك وقسّمه على إنستا باي وفودافون كاش والكاش، وبعدها سجّل كل مصروف يطلع منك.</p><button class="btn" data-act="alloc">وزّع المرتب</button></div>`;
+  const pct=c.total>0?Math.min(100,Math.max(0,c.spent/c.total*100)):0;
+  h+=`<div class="card hero"><div class="lb">المتبقي معاك</div><div class="big">${fmt(c.left)} <small style="font-size:16px;font-weight:500">جنيه</small></div><div class="bar"><i style="width:${pct}%"></i></div><div class="sub"><span>صرفت ${fmt(c.spent)}</span><span>من ${fmt(c.total)}</span></div>${c.carried?`<div class="sub" style="margin-top:6px"><span>↪️ مترحّل من قبل كده</span><span>${fmt(c.carried)}</span></div>`:''}</div>`;
+  h+='<div class="ws">'+WK.map(k=>`<div class="w"><div class="n"><s style="background:${W[k].c}"></s>${W[k].n}</div><div class="v ${c.b[k]<0?'neg':''}">${fmt(c.b[k])}</div><div class="f">بدأ بـ ${fmt(c.start[k])}</div></div>`).join('')+'</div>';
+  h+=`<button class="btn ghost" data-act="alloc" style="margin-bottom:6px">${salary?'✏️ تعديل توزيع المرتب':'💰 وزّع مرتب الشهر'}</button>`;
+  const rec=sorted(m).slice(0,6);
+  h+=`<div class="sec"><h3>آخر حاجة اتسجلت</h3>${m.exp.length>6?'<button class="sm" data-act="tab" data-tab="log">الكل</button>':''}</div>`;
+  h+=rec.length?rec.map(rowH).join(''):'<div class="empty">لسه مسجلتش أي مصروف.<br>دوس على + وسجّل أول مصروف.</div>';
+  return h;
+}
+function logH(m){
+  let h='<div class="chips">'+[['all','الكل'],...WK.map(k=>[k,W[k].n])].map(([k,n])=>`<button class="chip ${wf===k?'on':''}" data-act="wf" data-w="${k}">${n}</button>`).join('')+'</div>';
+  const list=sorted(m).filter(e=>wf==='all'||e.w===wf||e.w2===wf);
+  if(!list.length)return h+'<div class="empty">مفيش حاجة هنا.</div>';
+  let last='';
+  for(const e of list){if(e.d!==last){last=e.d;h+=`<div class="day">${dayLabel(e.d)}</div>`}h+=rowH(e)}
+  return h;
+}
+function repH(m,c){
+  if(!m.exp.length&&!c.total)return'<div class="empty">التقرير هيظهر بعد ما تسجّل مصاريف.</div><button class="btn ghost" data-act="import">♻️ استرجاع نسخة</button>';
+  const now=new Date();const dim=new Date(+cur.slice(0,4),+cur.slice(5),0).getDate();
+  const days=cur===ymKey(now)?now.getDate():dim;
+  let h='<div class="card"><div class="kv"><span>إجمالي المصروف</span><b class="neg">'+fmt(c.spent)+'</b></div>'
+   +'<div class="kv"><span>المتوسط في اليوم</span><b>'+fmt(c.spent/Math.max(1,days))+'</b></div>'
+   +(c.big?'<div class="kv"><span>أكبر مصروف</span><b>'+fmt(c.big.a)+'</b></div>':'')
+   +'</div>';
+  const cats=Object.entries(c.cat).sort((a,b)=>b[1]-a[1]);
+  if(cats.length){h+='<div class="sec"><h3>المصاريف حسب النوع</h3></div><div class="card">'
+   +cats.map(([k,v])=>{const ct=CAT(k),p=c.spent?v/c.spent*100:0;return`<div class="br"><div class="h"><span>${ct.i} ${ct.n}</span><span>${fmt(v)} · ${Math.round(p)}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('')+'</div>'}
+  h+='<div class="sec"><h3>المصروف من كل محفظة</h3></div><div class="card">'+WK.map(k=>`<div class="kv"><span>${W[k].n}</span><b>${fmt(c.ws[k])}</b></div>`).join('')+'</div>';
+  h+='<button class="btn ghost" data-act="export">📋 نسخة احتياطية</button><button class="btn ghost" data-act="import" style="margin-top:8px">♻️ استرجاع نسخة</button>';
+  return h;
+}
+function render(){
+  g('mlabel').textContent=MN[+cur.slice(5)-1]+' '+cur.slice(0,4);
+  const m=getM(cur),c=calc(m);
+  g('view').innerHTML=tab==='home'?homeH(m,c):tab==='log'?logH(m):repH(m,c);
+  document.querySelectorAll('.nb').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+}
+
+/* ---------- النوافذ ---------- */
+let S=null;
+function openWrap(){g('wrap').classList.add('show')}
+function closeSheet(){g('wrap').classList.remove('show');S=null}
+function toast(t){const e=g('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+function sync(){if(!S||S.type!=='add')return;if(g('fa'))S.a=g('fa').value;if(g('fn'))S.n=g('fn').value;if(g('fd'))S.d=g('fd').value}
+function openAdd(e){
+  const dd=today().slice(0,7)===cur?today():cur+'-01';
+  S=e?{type:'add',edit:e.id,kind:e.k,w:e.w,w2:e.w2||WK.find(x=>x!==e.w),c:e.c||'food',a:String(e.a),n:e.n||'',d:e.d,del:false}
+    :{type:'add',kind:'out',w:state.lw||'cash',w2:'cash',c:'food',a:'',n:'',d:dd,del:false};
+  if(!e&&S.w2===S.w)S.w2=WK.find(x=>x!==S.w);
+  drawAdd();openWrap();
+  if(!e)setTimeout(()=>{const a=g('fa');if(a)a.focus()},60);
+}
+function drawAdd(){
+  const c=calc(getM(cur)),K=S.kind;
+  const wchips=(sel,act)=>'<div class="chips">'+WK.map(k=>`<button class="chip ${sel===k?'on':''}" data-act="${act}" data-w="${k}">${W[k].n} · ${fmt(c.b[k])}</button>`).join('')+'</div>';
+  const title=(S.edit?'تعديل ':'')+(K==='out'?'مصروف':K==='in'?'دخل إضافي':'تحويل بين المحافظ');
+  let h=`<div class="sh"><b>${title}</b><button data-act="close" aria-label="إغلاق">✕</button></div>`;
+  if(!S.edit)h+='<div class="seg">'+[['out','مصروف'],['in','دخل'],['tr','تحويل']].map(([k,n])=>`<button class="${K===k?'on':''}" data-act="kind" data-k="${k}">${n}</button>`).join('')+'</div>';
+  h+=`<input class="inp amt" id="fa" inputmode="decimal" placeholder="0" value="${esc(S.a)}" autocomplete="off">`;
+  h+=`<span class="lab">${K==='out'?'دفعت من':K==='in'?'دخلت في':'من'}</span>`+wchips(S.w,'sw');
+  if(K==='tr')h+='<span class="lab">إلى</span>'+wchips(S.w2,'sw2');
+  if(K==='out')h+='<span class="lab">النوع</span><div class="chips">'+CATS.map(x=>`<button class="chip ${S.c===x[0]?'on':''}" data-act="sc" data-c="${x[0]}">${x[1]} ${x[2]}</button>`).join('')+'</div>';
+  h+=`<input class="inp" id="fn" placeholder="ملاحظة (اختياري)" value="${esc(S.n)}" maxlength="80"><span class="lab">التاريخ</span><input class="inp" id="fd" type="date" value="${esc(S.d)}">`;
+  h+='<button class="btn" data-act="save">حفظ</button>';
+  if(S.edit)h+=`<button class="btn ${S.del?'danger':'ghost'}" style="margin-top:8px" data-act="del">${S.del?'اضغط تاني للتأكيد':'🗑️ مسح'}</button>`;
+  g('sheet').innerHTML=h;
+}
+function saveAdd(){
+  sync();const a=num(S.a);
+  if(!(a>0))return toast('اكتب المبلغ');
+  if(S.kind==='tr'&&S.w===S.w2)return toast('اختار محفظتين مختلفتين');
+  const m=getM(cur);
+  const rec={id:S.edit||uid(),k:S.kind,w:S.w,a,n:S.n.trim(),d:S.d||today(),ts:Date.now()};
+  if(S.kind==='out')rec.c=S.c;if(S.kind==='tr')rec.w2=S.w2;
+  if(S.edit){const i=m.exp.findIndex(x=>x.id===S.edit);if(i>=0){rec.ts=m.exp[i].ts;m.exp[i]=rec}}else m.exp.push(rec);
+  state.lw=S.w;touch(cur);closeSheet();render();toast('اتسجل ✅');
+}
+function openAlloc(){
+  const m=getM(cur);S={type:'alloc'};
+  g('sheet').innerHTML=`<div class="sh"><b>توزيع المرتب</b><button data-act="close" aria-label="إغلاق">✕</button></div><span class="lab">اكتب المرتب الجديد بس، الباقي من الشهر اللي فات بيتضاف لوحده</span>`
+   +WK.map(k=>`<div class="al"><span>${W[k].n}</span><input class="inp al-i" data-k="${k}" inputmode="decimal" placeholder="0" value="${m.alloc[k]?m.alloc[k]:''}"></div>`).join('')
+   +`<div class="tot"><span>الإجمالي</span><span id="alt">0</span></div><button class="btn" data-act="saveal">حفظ التوزيع</button>`;
+  altot();openWrap();
+}
+function altot(){let t=0;document.querySelectorAll('.al-i').forEach(i=>t+=num(i.value));const e=g('alt');if(e)e.textContent=fmt(t)+' جنيه'}
+function saveAlloc(){
+  const m=getM(cur);document.querySelectorAll('.al-i').forEach(i=>{m.alloc[i.dataset.k]=num(i.value)});
+  touch(cur);closeSheet();render();toast('اتحفظ ✅');
+}
+function openExport(){
+  S={type:'x'};
+  g('sheet').innerHTML=`<div class="sh"><b>نسخة احتياطية</b><button data-act="close" aria-label="إغلاق">✕</button></div><span class="lab">انسخي الكلام ده واحفظيه في ملاحظات أو ابعتيه لنفسك. تقدري ترجّعيه في أي وقت.</span><textarea class="inp" id="xt" readonly>${esc(JSON.stringify(state))}</textarea><button class="btn" data-act="copy">نسخ</button>`;
+  openWrap();
+}
+function openImport(){
+  S={type:'x'};
+  g('sheet').innerHTML=`<div class="sh"><b>استرجاع نسخة احتياطية</b><button data-act="close" aria-label="إغلاق">✕</button></div><span class="lab">الصقي النسخة الاحتياطية هنا. ده هيستبدل البيانات الحالية.</span><textarea class="inp" id="xt" placeholder="الصقي هنا"></textarea><button class="btn" data-act="doimport">استرجاع</button>`;
+  openWrap();
+}
+
+/* ---------- الأحداث ---------- */
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]');
+  if(ev.target===g('wrap')){closeSheet();return}
+  if(!b)return;const a=b.dataset.act;
+  if(a==='tab'){tab=b.dataset.tab;render();window.scrollTo(0,0)}
+  else if(a==='prev'){cur=shiftM(cur,-1);render()}
+  else if(a==='next'){cur=shiftM(cur,1);render()}
+  else if(a==='add')openAdd();
+  else if(a==='edit'){const e=getM(cur).exp.find(x=>x.id===b.dataset.id);if(e)openAdd(e)}
+  else if(a==='alloc')openAlloc();
+  else if(a==='saveal')saveAlloc();
+  else if(a==='close')closeSheet();
+  else if(a==='wf'){wf=b.dataset.w===wf?'all':b.dataset.w;render()}
+  else if(a==='kind'){sync();S.kind=b.dataset.k;if(S.w===S.w2)S.w2=WK.find(x=>x!==S.w);drawAdd()}
+  else if(a==='sw'){sync();S.w=b.dataset.w;if(S.kind==='tr'&&S.w2===S.w)S.w2=WK.find(x=>x!==S.w);drawAdd()}
+  else if(a==='sw2'){sync();S.w2=b.dataset.w;drawAdd()}
+  else if(a==='sc'){sync();S.c=b.dataset.c;drawAdd()}
+  else if(a==='save')saveAdd();
+  else if(a==='del'){if(!S.del){sync();S.del=true;drawAdd()}else{const m=getM(cur);m.exp=m.exp.filter(x=>x.id!==S.edit);touch(cur);closeSheet();render();toast('اتمسح')}}
+  else if(a==='export')openExport();
+  else if(a==='import')openImport();
+  else if(a==='doimport'){try{restore(g('xt').value.trim());closeSheet();render();toast('اتسترجعت ✅')}catch(e){toast('النسخة مش مظبوطة')}}
+  else if(a==='copy'){const t=g('xt');t.select();let ok=false;try{ok=navigator.clipboard&&navigator.clipboard.writeText(t.value)}catch(e){}try{if(!ok)ok=document.execCommand('copy')}catch(e){}toast(ok?'اتنسخ ✅':'حدد الكلام وانسخه يدوي')}
+});
+document.addEventListener('input',e=>{if(e.target.classList.contains('al-i'))altot()});
+
+render();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
