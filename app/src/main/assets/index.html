@@ -177,6 +177,10 @@ function dayLabel(d){
   const x=new Date(d+'T00:00:00');return WD[x.getDay()]+' '+x.getDate()+' '+MN[x.getMonth()];
 }
 
+/* مجموع المصاريف لكل يوم */
+const byDay=list=>list.reduce((t,e)=>{if(e.k==='out')t[e.d]=(t[e.d]||0)+e.a;return t},{});
+const allExp=()=>Object.values(state.months).flatMap(m=>m.exp);
+
 /* ---------- الشاشات ---------- */
 function rowH(e){
   let ic,t,sub,a,cls;
@@ -192,6 +196,11 @@ function homeH(m,c){
   const pct=c.total>0?Math.min(100,Math.max(0,c.spent/c.total*100)):0;
   h+=`<div class="card hero"><div class="lb">المتبقي معاك</div><div class="big">${fmt(c.left)} <small style="font-size:16px;font-weight:500">جنيه</small></div><div class="bar"><i style="width:${pct}%"></i></div><div class="sub"><span>صرفت ${fmt(c.spent)}</span><span>من ${fmt(c.total)}</span></div>${c.carried?`<div class="sub" style="margin-top:6px"><span>↪️ مترحّل من قبل كده</span><span>${fmt(c.carried)}</span></div>`:''}</div>`;
   h+='<div class="ws">'+WK.map(k=>`<div class="w"><div class="n"><s style="background:${W[k].c}"></s>${W[k].n}</div><div class="v ${c.b[k]<0?'neg':''}">${fmt(c.b[k])}</div><div class="f">بدأ بـ ${fmt(c.start[k])}</div></div>`).join('')+'</div>';
+  if(cur===ymKey(new Date())){
+    const t=byDay(allExp()),y=new Date();y.setDate(y.getDate()-1);
+    const yk=y.getFullYear()+'-'+pad(y.getMonth()+1)+'-'+pad(y.getDate());
+    h+=`<button class="row" data-act="tab" data-tab="rep" style="margin-bottom:12px"><div class="ic">📅</div><div class="t"><b>المصاريف اليومية</b><small>امبارح صرفت ${fmt(t[yk]||0)}</small></div><div style="text-align:left"><small style="color:var(--mu);display:block">النهارده</small><b class="neg" style="font-size:19px">${fmt(t[today()]||0)}</b></div></button>`;
+  }
   h+=`<button class="btn ghost" data-act="alloc" style="margin-bottom:6px">${salary?'✏️ تعديل توزيع المرتب':'💰 وزّع مرتب الشهر'}</button>`;
   const rec=sorted(m).slice(0,6);
   h+=`<div class="sec"><h3>آخر حاجة اتسجلت</h3>${m.exp.length>6?'<button class="sm" data-act="tab" data-tab="log">الكل</button>':''}</div>`;
@@ -202,8 +211,8 @@ function logH(m){
   let h='<div class="chips">'+[['all','الكل'],...WK.map(k=>[k,W[k].n])].map(([k,n])=>`<button class="chip ${wf===k?'on':''}" data-act="wf" data-w="${k}">${n}</button>`).join('')+'</div>';
   const list=sorted(m).filter(e=>wf==='all'||e.w===wf||e.w2===wf);
   if(!list.length)return h+'<div class="empty">مفيش حاجة هنا.</div>';
-  let last='';
-  for(const e of list){if(e.d!==last){last=e.d;h+=`<div class="day">${dayLabel(e.d)}</div>`}h+=rowH(e)}
+  let last='';const tot=byDay(list);
+  for(const e of list){if(e.d!==last){last=e.d;h+=`<div class="day" style="display:flex;justify-content:space-between"><span>${dayLabel(e.d)}</span>${tot[e.d]?`<span>صرفت ${fmt(tot[e.d])}</span>`:''}</div>`}h+=rowH(e)}
   return h;
 }
 function repH(m,c){
@@ -214,6 +223,9 @@ function repH(m,c){
    +'<div class="kv"><span>المتوسط في اليوم</span><b>'+fmt(c.spent/Math.max(1,days))+'</b></div>'
    +(c.big?'<div class="kv"><span>أكبر مصروف</span><b>'+fmt(c.big.a)+'</b></div>':'')
    +'</div>';
+  const dl=Object.entries(byDay(m.exp)).sort((a,b)=>a[0]<b[0]?1:-1);
+  if(dl.length){const mx=Math.max(...dl.map(x=>x[1]));h+='<div class="sec"><h3>📅 المصاريف اليومية</h3></div><div class="card">'
+   +dl.map(([d,v])=>`<div class="br"><div class="h"><span>${dayLabel(d)}</span><span>${fmt(v)}</span></div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join('')+'</div>'}
   const cats=Object.entries(c.cat).sort((a,b)=>b[1]-a[1]);
   if(cats.length){h+='<div class="sec"><h3>المصاريف حسب النوع</h3></div><div class="card">'
    +cats.map(([k,v])=>{const ct=CAT(k),p=c.spent?v/c.spent*100:0;return`<div class="br"><div class="h"><span>${ct.i} ${ct.n}</span><span>${fmt(v)} · ${Math.round(p)}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('')+'</div>'}
