@@ -139,7 +139,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const LS='masarifi_v1';
 let state={months:{},lw:'cash'};
 try{const r=localStorage.getItem(LS);if(r){const p=JSON.parse(r);if(p&&p.months)state=p}}catch(e){}
-let cur=ymKey(new Date()),tab='home',wf='all';
+let cur=ymKey(new Date()),tab='home',wf='all',lv='date',oc={};
 const getM=k=>{if(!state.months[k])state.months[k]={k,alloc:{insta:0,voda:0,cash:0},exp:[],u:0};return state.months[k]};
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}};
 function setSt(s){g('st').textContent='📱 على الجهاز'}
@@ -209,8 +209,22 @@ function homeH(m,c){
 }
 function logH(m){
   let h='<div class="chips">'+[['all','الكل'],...WK.map(k=>[k,W[k].n])].map(([k,n])=>`<button class="chip ${wf===k?'on':''}" data-act="wf" data-w="${k}">${n}</button>`).join('')+'</div>';
+  h='<div class="seg" style="grid-template-columns:1fr 1fr">'+[['date','بالتاريخ'],['cat','حسب الفئة']].map(([k,n])=>`<button class="${lv===k?'on':''}" data-act="lv" data-v="${k}">${n}</button>`).join('')+'</div>'+h;
   const list=sorted(m).filter(e=>wf==='all'||e.w===wf||e.w2===wf);
   if(!list.length)return h+'<div class="empty">مفيش حاجة هنا.</div>';
+  if(lv==='cat'){
+    const outs=list.filter(e=>e.k==='out');
+    if(!outs.length)return h+'<div class="empty">مفيش مصاريف هنا.</div>';
+    const g={};for(const e of outs)(g[e.c||'other']=g[e.c||'other']||[]).push(e);
+    const all=outs.reduce((t,e)=>t+e.a,0);
+    h+=`<div class="kv" style="padding:4px 6px 10px"><span>إجمالي المصاريف</span><b class="neg">${fmt(all)}</b></div>`;
+    for(const [k,arr] of Object.entries(g).sort((a,b)=>b[1].reduce((t,e)=>t+e.a,0)-a[1].reduce((t,e)=>t+e.a,0))){
+      const v=arr.reduce((t,e)=>t+e.a,0),ct=CAT(k),open=!!oc[k];
+      h+=`<button class="row" data-act="oc" data-c="${k}" style="margin-bottom:${open?'2':'6'}px"><div class="ic">${ct.i}</div><div class="t"><b>${ct.n}</b><small>${arr.length} ${arr.length>10?'مصروف':'مصاريف'} · ${Math.round(v/all*100)}%</small></div><div class="a neg">${fmt(v)}</div></button>`;
+      if(open)h+='<div style="margin:0 10px 8px">'+arr.map(e=>`<button class="row" data-act="edit" data-id="${esc(e.id)}" style="padding:8px 10px;box-shadow:none;background:var(--ch)"><div class="t"><b style="font-size:14px">${esc(e.n||ct.n)}</b><small>${dayLabel(e.d)} · ${W[e.w].n}</small></div><div class="a neg" style="font-size:15px">${fmt(e.a)}</div></button>`).join('')+'</div>';
+    }
+    return h;
+  }
   let last='';const tot=byDay(list);
   for(const e of list){if(e.d!==last){last=e.d;h+=`<div class="day" style="display:flex;justify-content:space-between"><span>${dayLabel(e.d)}</span>${tot[e.d]?`<span>صرفت ${fmt(tot[e.d])}</span>`:''}</div>`}h+=rowH(e)}
   return h;
@@ -315,6 +329,8 @@ document.addEventListener('click',ev=>{
   else if(a==='alloc')openAlloc();
   else if(a==='saveal')saveAlloc();
   else if(a==='close')closeSheet();
+  else if(a==='lv'){lv=b.dataset.v;render()}
+  else if(a==='oc'){oc[b.dataset.c]=!oc[b.dataset.c];render()}
   else if(a==='wf'){wf=b.dataset.w===wf?'all':b.dataset.w;render()}
   else if(a==='kind'){sync();S.kind=b.dataset.k;if(S.w===S.w2)S.w2=WK.find(x=>x!==S.w);drawAdd()}
   else if(a==='sw'){sync();S.w=b.dataset.w;if(S.kind==='tr'&&S.w2===S.w)S.w2=WK.find(x=>x!==S.w);drawAdd()}
