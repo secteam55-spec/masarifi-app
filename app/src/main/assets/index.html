@@ -202,6 +202,12 @@ function homeH(m,c){
     h+=`<button class="row" data-act="tab" data-tab="rep" style="margin-bottom:12px"><div class="ic">📅</div><div class="t"><b>المصاريف اليومية</b><small>امبارح صرفت ${fmt(t[yk]||0)}</small></div><div style="text-align:left"><small style="color:var(--mu);display:block">النهارده</small><b class="neg" style="font-size:19px">${fmt(t[today()]||0)}</b></div></button>`;
   }
   h+=`<button class="btn ghost" data-act="alloc" style="margin-bottom:6px">${salary?'✏️ تعديل توزيع المرتب':'💰 وزّع مرتب الشهر'}</button>`;
+  const cats=Object.entries(c.cat).sort((a,b)=>b[1]-a[1]);
+  if(cats.length){
+    h+=`<div class="sec"><h3>المصاريف حسب الفئة</h3><button class="sm" data-act="gocat">التفاصيل</button></div><div class="card">`
+     +cats.map(([k,v])=>{const ct=CAT(k),p=c.spent?v/c.spent*100:0;return`<button class="br" data-act="gocat" data-c="${k}" style="display:block;width:100%;text-align:right"><div class="h"><span>${ct.i} ${ct.n}</span><span>${fmt(v)} · ${Math.round(p)}%</span></div><div class="bar"><i style="width:${p}%"></i></div></button>`}).join('')
+     +`<div class="kv" style="margin-top:4px"><span>الإجمالي</span><b class="neg">${fmt(c.spent)}</b></div></div>`;
+  }
   const rec=sorted(m).slice(0,6);
   h+=`<div class="sec"><h3>آخر حاجة اتسجلت</h3>${m.exp.length>6?'<button class="sm" data-act="tab" data-tab="log">الكل</button>':''}</div>`;
   h+=rec.length?rec.map(rowH).join(''):'<div class="empty">لسه مسجلتش أي مصروف.<br>دوس على + وسجّل أول مصروف.</div>';
@@ -329,6 +335,7 @@ document.addEventListener('click',ev=>{
   else if(a==='alloc')openAlloc();
   else if(a==='saveal')saveAlloc();
   else if(a==='close')closeSheet();
+  else if(a==='gocat'){lv='cat';wf='all';if(b.dataset.c)oc[b.dataset.c]=true;tab='log';render();window.scrollTo(0,0)}
   else if(a==='lv'){lv=b.dataset.v;render()}
   else if(a==='oc'){oc[b.dataset.c]=!oc[b.dataset.c];render()}
   else if(a==='wf'){wf=b.dataset.w===wf?'all':b.dataset.w;render()}
