@@ -29,14 +29,16 @@ input::placeholder{color:var(--mu);opacity:1}
 .tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-top:8px}
 .tabs button{min-height:46px;color:var(--mu);border-bottom:3px solid transparent;margin-bottom:-1px}
 .tabs button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
-#sum{color:var(--mu);margin:12px 0 2px;font-size:15px}
+.sumrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
+#group{flex:none}
+#sum{color:var(--mu);margin:0;font-size:15px}
 #sum b{color:var(--tx)}
 
-/* One block per day, one line per task; a tap opens the task's details. */
+/* One block per station (or per day), one line per task; a tap opens the task's details. */
 .day{background:var(--sheet);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
-.day header{min-height:0;background:var(--fill);padding:10px 14px;align-items:baseline;gap:12px}
-.day h2{margin:0;font-size:16.5px;color:var(--ink)}
-.day header span{flex:none;color:var(--mu);font-size:14.5px}
+.day header{min-height:0;flex-wrap:wrap;background:var(--fill);padding:10px 14px;align-items:baseline;gap:0 12px}
+.day h2{overflow-wrap:anywhere;margin:0;font-size:16.5px;color:var(--ink)}
+.day header>span{flex:none;margin-inline-start:auto;color:var(--mu);font-size:14.5px}
 .day ul{list-style:none;margin:0;padding:0}
 .day li+li{border-top:1px solid var(--line)}
 .line{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:52px;padding:11px 14px;text-align:start}
@@ -115,7 +117,7 @@ textarea.f{height:auto;min-height:104px;padding:12px 14px;resize:none;field-sizi
   <div id="tools">
     <input id="q" type="search" placeholder="دوّر باسم تاسك أو محطة أو شخص" aria-label="بحث">
     <div class="tabs" id="tabs"></div>
-    <p id="sum"></p>
+    <div class="sumrow"><p id="sum"></p><button class="link" id="group"></button></div>
   </div>
   <div id="list"></div>
   <div id="empty" hidden></div>
@@ -223,6 +225,7 @@ function toast(msg,undo){
 
 /* ---------- list ---------- */
 let tab="all";
+const byDay=()=>db.group==="day";
 const running=t=>!t.end;
 function render(){
   const all=db.tasks,q=plain($("q").value);
@@ -230,13 +233,18 @@ function render(){
   const tabs={all:["الكل",hit.length],run:["شغّالة",hit.filter(running).length],done:["خلصت",hit.filter(t=>!running(t)).length]};
   $("tabs").innerHTML=Object.entries(tabs).map(([k,[l,n]])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${l} <span class="num">${n}</span></button>`).join("");
   const rows=hit.filter(t=>tab==="all"||(tab==="run")===running(t))
-    .sort((a,b)=>b.start.localeCompare(a.start)||running(b)-running(a)||(b.created||0)-(a.created||0));
+    .sort((a,b)=>byDay()&&b.start.localeCompare(a.start)||running(b)-running(a)||b.start.localeCompare(a.start)||(b.created||0)-(a.created||0));
   const h=rows.reduce((s,t)=>s+worked(t),0);
   $("tools").hidden=!all.length;
   $("sum").innerHTML=rows.length?`${count(rows.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، إجمالي ${time(h)}`:"";
-  const days=new Map();
-  rows.forEach(t=>days.has(t.start)?days.get(t.start).push(t):days.set(t.start,[t]));
-  $("list").innerHTML=[...days].map(([d,ts])=>`<section class="day"><header><h2>${dayTitle(d)}</h2><span>${count(ts.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}</span></header><ul>${ts.map(row).join("")}</ul></section>`).join("");
+  $("group").textContent=byDay()?"قسّم بالمحطة":"قسّم بالتاريخ";$("group").parentNode.hidden=!rows.length;
+  const g=new Map();
+  rows.forEach(t=>{const k=byDay()?t.start:plain(t.station).replace(/\s+/g," ");g.has(k)?g.get(k).push(t):g.set(k,[t])});
+  // Stations with running work first, then the most recently received; tasks with no station last.
+  const latest=ts=>ts.reduce((m,t)=>t.start>m?t.start:m,"");
+  const groups=[...g];
+  if(!byDay())groups.sort(([a,x],[b,y])=>!a-!b||y.some(running)-x.some(running)||latest(y).localeCompare(latest(x)));
+  $("list").innerHTML=groups.map(([k,ts])=>`<section class="day"><header><h2>${byDay()?dayTitle(k):k?bdi(ts[0].station):"من غير محطة"}</h2><span>${count(ts.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، ${time(ts.reduce((n,t)=>n+worked(t),0))}</span></header><ul>${ts.map(row).join("")}</ul></section>`).join("");
   const c=all.find(t=>t.timer);$("clock").hidden=!c;
   if(c){$("cName").innerHTML=bdi(c.name);$("cTime").textContent=clock(since(c))}
   const e=$("empty");e.hidden=rows.length>0;
@@ -245,7 +253,6 @@ function render(){
     :tab==="run"?"<b>مفيش تاسك شغّال دلوقتي</b>":"<b>لسه مفيش تاسك خلص</b>";
 }
 const WD=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
-// Tasks are grouped by start date, the day they were received.
 function dayTitle(d){
   if(!d)return "من غير تاريخ";
   const [y,m,n]=d.split("-").map(Number),t=new Date(),ago=Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-Date.UTC(y,m-1,n))/864e5);
@@ -260,11 +267,17 @@ function dueLine(t){
   return `<span class="due${n<0?" late":n<2?" soon":""}">${s}</span>`;
 }
 const clockTime=s=>{const [h,m]=s.split(":");return (h%12||12)+":"+m+(h<12?" الصبح":" مساءً")};
+// The line under a task's name gives whatever its group title doesn't.
+function under(t){
+  if(byDay())return t.station?`<span class="st">${bdi(t.station)}</span>`:"";
+  if(!t.start)return "";
+  const n=away(t.start);return `<span class="st">استلمته ${n===0?"النهارده":n===-1?"امبارح":fmt(t.start)}</span>`;
+}
 let shown="";
 function row(t){
   const r=running(t),id=esc(t.id),on=shown===t.id;
   return `<li class="${r?"run":"ok"}${t.timer?" counting":""}"><button class="line" data-id="${id}" aria-expanded="${on}"><i class="mark" role="img" aria-label="${t.timer?"العداد شغّال":r?"شغّال":"خلص"}"></i>
-<span class="body"><span class="name">${bdi(t.name)}</span>${t.station?`<span class="st">${bdi(t.station)}</span>`:""}${dueLine(t)}</span>
+<span class="body"><span class="name">${bdi(t.name)}</span>${under(t)}${dueLine(t)}</span>
 <span class="hrs" data-live="${id}">${time(worked(t))}</span></button>
 ${on?`<div class="more">${t.from?`<p>من <strong>${bdi(t.from)}</strong></p>`:""}<p>${r?"لسه شغّال":"خلص "+(t.start===t.end?"في نفس اليوم":fmt(t.end))}</p>${t.due?`<p>معاد التسليم ${fmt(t.due)}</p>`:""}${worklog(t)}${t.note?`<div class="note" dir="${/[\u0600-\u06ff]/.test(t.note)?"rtl":"auto"}">${esc(t.note)}</div>`:""}
 <div class="quick">${r?`<button class="fin wide" data-tick="${id}">${t.timer?"إيقاف العد":"ابدأ العد"}</button><button data-fin="${id}">خلصت النهارده</button><button data-plus="${id}">زوّد ساعة</button>`:""}<button data-edit="${id}">تعديل</button></div></div>`:""}</li>`;
@@ -308,6 +321,7 @@ $("list").onclick=e=>{
 };
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.tab;render()}};
 $("q").oninput=render;
+$("group").onclick=()=>put({...db,group:byDay()?"station":"day"});
 
 /* ---------- form ---------- */
 let editing=null,before="";
