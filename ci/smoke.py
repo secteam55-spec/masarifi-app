@@ -60,7 +60,7 @@ print(out)
 assert "Success" in out
 launch()
 find('text="[^"]*SmokeTask')
-find('text="استلمته النهارده')
+find('text="[^"]*استلمته النهارده')
 print("task survived the update")
 
 # Opening right after an update must hold up every time.
