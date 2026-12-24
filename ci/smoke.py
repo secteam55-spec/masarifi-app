@@ -9,6 +9,13 @@ def adb(*a):
     return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=180).stdout
 
 
+def diagnose():
+    print("== exits", adb("shell", "dumpsys", "activity", "exit-info", PKG)[:5000])
+    print("== crashes", adb("logcat", "-d", "-b", "crash")[-5000:])
+    log = adb("logcat", "-d").splitlines()
+    print("== app", "\n".join([l for l in log if "tasktracker" in l][-60:]))
+
+
 def dump():
     adb("shell", "uiautomator", "dump", "/sdcard/d.xml")
     return adb("shell", "cat", "/sdcard/d.xml")
@@ -24,7 +31,7 @@ def find(pattern, tries=20):
                 return (x1 + x2) // 2, (y1 + y2) // 2
         time.sleep(2)
     print(xml[-6000:])
-    print(adb("logcat", "-d", "-t", "200", "*:E"))
+    diagnose()
     sys.exit(f"not on screen: {pattern}")
 
 
@@ -99,7 +106,7 @@ def remind(days, expect):
             print("reminder shown, days before:", days)
             return
     print(adb("shell", "dumpsys", "alarm")[-3000:])
-    print(adb("logcat", "-d", "-t", "200", "*:E"))
+    diagnose()
     sys.exit("no reminder")
 
 
