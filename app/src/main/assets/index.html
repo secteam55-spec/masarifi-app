@@ -19,7 +19,7 @@ button{border:0;background:none;padding:0;cursor:pointer}
 [hidden]{display:none!important}
 bdi,.num{unicode-bidi:isolate}
 
-#home{max-width:560px;margin:0 auto;padding:10px 16px 104px}
+#home{max-width:560px;margin:0 auto;padding:10px 16px 170px}
 header{display:flex;align-items:center;justify-content:space-between;min-height:48px}
 h1{font-size:22px;font-weight:700;margin:0;color:var(--ink)}
 .link{color:var(--ink);font-weight:700;min-height:44px;padding:0 4px}
@@ -50,10 +50,20 @@ input::placeholder{color:var(--mu);opacity:1}
 .hrs b{color:var(--ink);font-size:16px}
 .more{padding:0 45px 14px 14px;color:var(--mu);font-size:15px}
 .more p{margin:0 0 2px}
+.lg{display:flex;justify-content:space-between;max-width:230px}
+.lg b{color:var(--tx);font-weight:400}
 .more strong{color:var(--tx);font-weight:400}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .quick button{min-height:44px;padding:0 14px;border-radius:6px;background:var(--fill);color:var(--ink)}
 .quick .fin{background:var(--ink);color:var(--on);font-weight:700}
+#clock{align-items:center;background:var(--fill);border-radius:6px;padding:6px 14px;padding-inline-end:6px;margin-bottom:10px}
+#clock[hidden]+div{margin-top:0}
+#cName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cTime{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+#cStop{flex:none;min-height:44px;padding:0 14px;border-radius:6px;background:var(--sheet);color:var(--ink);font-weight:700}
+.counting{background:#f0f7fd}
+.counting .mark{background:radial-gradient(circle,var(--ink) 0 5px,transparent 5.5px)}
+.quick .wide{flex:1 0 100%}
 #empty{padding:44px 8px;text-align:center;color:var(--mu)}
 #empty b{display:block;color:var(--tx);font-size:18px;margin-bottom:4px}
 
@@ -74,6 +84,9 @@ label small,.lab small{font-weight:400;color:var(--mu)}
 .sug{display:flex;gap:8px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
 .sug button{flex:none;min-height:40px;padding:0 14px;background:var(--fill);border-radius:6px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .step{display:flex;gap:8px}
+.step div{flex:1;min-width:0;text-align:center}
+.step small{color:var(--mu)}
+.hint{color:var(--mu);font-size:15px;margin:6px 0 0}
 .step .f{text-align:center;font-weight:700;font-size:20px}
 .step button{flex:none;width:64px;height:52px;background:var(--fill);border-radius:6px;font-weight:700}
 .txt{color:var(--ink);min-height:40px;font-size:15px}
@@ -84,7 +97,7 @@ label small,.lab small{font-weight:400;color:var(--mu)}
 .sec{min-height:48px;padding:0 18px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);font-weight:700}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
 
-#toast{position:fixed;inset:auto 16px 92px;max-width:528px;margin:0 auto;background:var(--tx);color:var(--bg);border-radius:6px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;z-index:9}
+#toast{position:fixed;inset:auto 16px 158px;max-width:528px;margin:0 auto;background:var(--tx);color:var(--bg);border-radius:6px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;z-index:9}
 #toast button{font-weight:700;text-decoration:underline;padding:0 6px}
 </style>
 </head>
@@ -100,7 +113,7 @@ label small,.lab small{font-weight:400;color:var(--mu)}
   <div id="list"></div>
   <div id="empty" hidden></div>
 </main>
-<div class="bar" id="addBar"><div><button class="main" id="add">تاسك جديد</button></div></div>
+<div class="bar" id="addBar"><div id="clock" hidden><span id="cName"></span><b id="cTime" class="num"></b><button id="cStop">إيقاف العد</button></div><div><button class="main" id="add">تاسك جديد</button></div></div>
 
 <section class="page" id="form" hidden>
   <div class="in">
@@ -120,9 +133,10 @@ label small,.lab small{font-weight:400;color:var(--mu)}
     </div>
     <div class="err" id="eDate" hidden></div>
     <button class="txt" id="noEnd"></button>
-    <label for="hours">عدد ساعات العمل</label>
-    <div class="step"><button type="button" dir="ltr" data-h="-1" aria-label="نقّص ساعة">−1</button><input class="f" id="hours" inputmode="decimal" autocomplete="off" placeholder="0"><button type="button" dir="ltr" data-h="0.5" aria-label="زوّد نص ساعة">+½</button><button type="button" dir="ltr" data-h="1" aria-label="زوّد ساعة">+1</button></div>
-    <div class="err" id="eHours" hidden>اكتب عدد الساعات أرقام، زي 6 أو 7.5</div>
+    <span class="lab" id="lH">عدد ساعات العمل</span>
+    <div class="step" role="group" aria-labelledby="lH"><button type="button" dir="ltr" data-h="-1" aria-label="نقّص ساعة">−1</button><div><input class="f" id="hours" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="ساعات"><small>ساعة</small></div><div><input class="f" id="mins" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="دقايق"><small>دقيقة</small></div><button type="button" dir="ltr" data-h="1" aria-label="زوّد ساعة">+1</button></div>
+    <p class="hint" id="cHint" hidden>العداد شغّال، ووقته هيتضاف على الرقم ده لما توقفه.</p>
+    <div class="err" id="eHours" hidden>اكتب الساعات والدقايق أرقام، والدقايق أقل من 60</div>
   </div>
   <div class="bar"><div><button class="main" id="save">حفظ التاسك</button><button class="del" id="del">مسح</button></div></div>
 </section>
@@ -147,7 +161,7 @@ const N=window.Native||{load:()=>localStorage.tt||"",save:s=>{localStorage.tt=s;
 /* ---------- data ---------- */
 // Newer app versions upgrade older data here. Unknown fields are always kept.
 function migrate(d){
-  d.tasks=d.tasks.filter(t=>t&&typeof t==="object"&&t.id).map(t=>({...t,name:String(t.name||""),station:String(t.station||""),from:String(t.from||""),start:day(t.start),end:day(t.end),hours:Math.max(0,+t.hours||0),updated:+t.updated||0}));
+  d.tasks=d.tasks.filter(t=>t&&typeof t==="object"&&t.id).map(t=>({...t,name:String(t.name||""),station:String(t.station||""),from:String(t.from||""),start:day(t.start),end:day(t.end),hours:Math.max(0,+t.hours||0),updated:+t.updated||0,timer:+t.timer||0,log:Array.isArray(t.log)?t.log:[]}));
   d.schema=Math.max(SCHEMA,+d.schema||0);
   return d;
 }
@@ -172,7 +186,18 @@ const num=n=>String(Math.round(n*100)/100);
 const western=s=>s.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٫,،]/g,".").trim();
 const plain=s=>western(s).toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064b-\u0652]/g,"");
 function count(n,one,two,few,many){const r=n%100;return n===0?"مفيش "+few:n===1?one:n===2?two:"<b>"+n+"</b> "+(r>=3&&r<=10?few:many)}
-const hoursWord=n=>Number.isInteger(n)&&n%100>=3&&n%100<=10?"ساعات":"ساعة";
+const few=(n,a,b)=>n%100>=3&&n%100<=10?a:b;
+// Whole hours read "7 ساعات", part hours "7:35 ساعة", under an hour "35 دقيقة".
+function time(h){
+  const m=Math.floor(h*60+.01),H=Math.floor(m/60),M=m%60;
+  const [n,w]=M===0?[H,few(H,"ساعات","ساعة")]:H===0?[M,few(M,"دقايق","دقيقة")]:[H+":"+pad(M),"ساعة"];
+  return `<b class="num">${n}</b> ${w}`;
+}
+/* The timer is only a start moment saved with the task, so it keeps counting while the app is closed. */
+const since=t=>t.timer?Math.max(0,Date.now()-t.timer):0;
+const worked=t=>t.hours+since(t)/36e5;
+const clock=ms=>{const x=Math.floor(ms/1000);return Math.floor(x/3600)+":"+pad(Math.floor(x/60)%60)+":"+pad(x%60)};
+const stopped=t=>t.timer?{...t,hours:Math.round(worked(t)*36e5)/36e5,timer:0,log:[...(t.log||[]),[t.timer,t.timer+since(t)]],updated:Date.now()}:t;
 let tt;
 function toast(msg,undo){
   const t=$("toast"),b=t.querySelector("button");
@@ -190,12 +215,14 @@ function render(){
   $("tabs").innerHTML=Object.entries(tabs).map(([k,[l,n]])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${l} <span class="num">${n}</span></button>`).join("");
   const rows=hit.filter(t=>tab==="all"||(tab==="run")===running(t))
     .sort((a,b)=>b.start.localeCompare(a.start)||running(b)-running(a)||(b.created||0)-(a.created||0));
-  const h=Math.round(rows.reduce((s,t)=>s+t.hours,0)*100)/100;
+  const h=rows.reduce((s,t)=>s+worked(t),0);
   $("tools").hidden=!all.length;
-  $("sum").innerHTML=rows.length?`${count(rows.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، إجمالي <b>${num(h)}</b> ${hoursWord(h)}`:"";
+  $("sum").innerHTML=rows.length?`${count(rows.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، إجمالي ${time(h)}`:"";
   const days=new Map();
   rows.forEach(t=>days.has(t.start)?days.get(t.start).push(t):days.set(t.start,[t]));
   $("list").innerHTML=[...days].map(([d,ts])=>`<section class="day"><header><h2>${dayTitle(d)}</h2><span>${count(ts.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}</span></header><ul>${ts.map(row).join("")}</ul></section>`).join("");
+  const c=all.find(t=>t.timer);$("clock").hidden=!c;
+  if(c){$("cName").innerHTML=bdi(c.name);$("cTime").textContent=clock(since(c))}
   const e=$("empty");e.hidden=rows.length>0;
   if(!rows.length)e.innerHTML=!all.length?"<b>سجّل أول تاسك</b>دوس على «تاسك جديد» واكتب اسم التاسك والمحطة ومين مديهولك."
     :q?"<b>مفيش نتيجة للبحث ده</b>جرّب كلمة تانية أو امسح البحث."
@@ -211,40 +238,68 @@ function dayTitle(d){
 let shown="";
 function row(t){
   const r=running(t),id=esc(t.id),on=shown===t.id;
-  return `<li class="${r?"run":"ok"}"><button class="line" data-id="${id}" aria-expanded="${on}"><i class="mark" role="img" aria-label="${r?"شغّال":"خلص"}"></i>
+  return `<li class="${r?"run":"ok"}${t.timer?" counting":""}"><button class="line" data-id="${id}" aria-expanded="${on}"><i class="mark" role="img" aria-label="${t.timer?"العداد شغّال":r?"شغّال":"خلص"}"></i>
 <span class="body"><span class="name">${bdi(t.name)}</span>${t.station?`<span class="st">${bdi(t.station)}</span>`:""}</span>
-<span class="hrs"><b class="num">${num(t.hours)}</b> ${hoursWord(t.hours)}</span></button>
-${on?`<div class="more">${t.from?`<p>من <strong>${bdi(t.from)}</strong></p>`:""}<p>${r?"لسه شغّال":"خلص "+(t.start===t.end?"في نفس اليوم":fmt(t.end))}</p>
-<div class="quick">${r?`<button class="fin" data-fin="${id}">خلصت النهارده</button><button data-plus="${id}">زوّد ساعة</button>`:""}<button data-edit="${id}">تعديل</button></div></div>`:""}</li>`;
+<span class="hrs" data-live="${id}">${time(worked(t))}</span></button>
+${on?`<div class="more">${t.from?`<p>من <strong>${bdi(t.from)}</strong></p>`:""}<p>${r?"لسه شغّال":"خلص "+(t.start===t.end?"في نفس اليوم":fmt(t.end))}</p>${worklog(t)}
+<div class="quick">${r?`<button class="fin wide" data-tick="${id}">${t.timer?"إيقاف العد":"ابدأ العد"}</button><button data-fin="${id}">خلصت النهارده</button><button data-plus="${id}">زوّد ساعة</button>`:""}<button data-edit="${id}">تعديل</button></div></div>`:""}</li>`;
 }
+// What the timer measured, added up per day.
+function worklog(t){
+  const d=new Map();
+  (t.log||[]).forEach(([a,b])=>{const x=new Date(a),k=x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate());d.set(k,(d.get(k)||0)+(b-a)/36e5)});
+  return d.size?`<p>حساب العداد:</p>`+[...d].map(([k,h])=>`<p class="lg"><span>${fmt(k)}</span><span>${h*60<1?"أقل من دقيقة":time(h)}</span></p>`).join(""):"";
+}
+function tick(t){
+  const old=db.tasks;
+  if(t.timer){
+    const ms=since(t);
+    if(commit(old.map(x=>x.id===t.id?stopped(x):x)))toast(ms<6e4?"العداد وقف، أقل من دقيقة":"العداد وقف واتضاف "+plainTime(ms/36e5),()=>commit(old));
+  }else{
+    const other=old.find(x=>x.timer);
+    if(commit(old.map(x=>x.id===t.id?{...x,timer:Date.now(),updated:Date.now()}:stopped(x))))toast(other?"العداد بدأ هنا، ووقف في «"+other.name+"»":"العداد بدأ",()=>commit(old));
+  }
+}
+const plainTime=h=>time(h).replace(/<[^>]*>/g,"");
+$("cStop").onclick=()=>{const t=db.tasks.find(x=>x.timer);if(t)tick(t)};
+let lastMin=0;
+function beat(){
+  const c=db.tasks.find(t=>t.timer);if(!c)return;
+  $("cTime").textContent=clock(since(c));
+  const m=Math.floor(worked(c)*60);
+  if(m!==lastMin){lastMin=m;const e=[...document.querySelectorAll("[data-live]")].find(x=>x.dataset.live===c.id);if(e)e.innerHTML=time(worked(c))}
+}
+setInterval(beat,1000);
 const patch=(id,p)=>commit(db.tasks.map(t=>t.id===id?{...t,...p,updated:Date.now()}:t));
 const putBack=old=>()=>commit(db.tasks.some(t=>t.id===old.id)?db.tasks.map(t=>t.id===old.id?old:t):[...db.tasks,old]);
 $("list").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
-  const id=b.dataset.id||b.dataset.plus||b.dataset.fin||b.dataset.edit,t=db.tasks.find(x=>x.id===id);if(!t)return;
+  const id=b.dataset.id||b.dataset.plus||b.dataset.fin||b.dataset.edit||b.dataset.tick,t=db.tasks.find(x=>x.id===id);if(!t)return;
   if(b.dataset.id){shown=shown===id?"":id;render()}
   else if(b.dataset.edit)openForm(t);
+  else if(b.dataset.tick)tick(t);
   else if(b.dataset.plus){if(patch(id,{hours:t.hours+1}))toast("زادت ساعة",putBack(t))}
-  else{const d=today();if(t.start>d)return openForm(t);if(patch(id,{end:d}))toast("التاسك اتقفل بتاريخ النهارده",putBack(t))}
+  else{const d=today();if(t.start>d)return openForm(t);if(commit(db.tasks.map(x=>x.id===id?{...stopped(x),end:d,updated:Date.now()}:x)))toast("التاسك اتقفل بتاريخ النهارده",putBack(t))}
 };
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.tab;render()}};
 $("q").oninput=render;
 
 /* ---------- form ---------- */
 let editing=null,before="";
-const F=["name","station","from","start","end","hours"];
+const F=["name","station","from","start","end","hours","mins"];
 const snap=()=>JSON.stringify(F.map(k=>$(k).value));
 function openForm(t){
   editing=t||null;
   $("fTitle").textContent=t?"تعديل التاسك":"تاسك جديد";
-  F.forEach(k=>$(k).value=t?(k==="hours"?(t.hours?num(t.hours):""):t[k]):k==="start"?today():"");
+  const m=t?Math.floor(t.hours*60+.01):0,v={...(t||{start:today()}),hours:Math.floor(m/60)||"",mins:m%60||""};
+  F.forEach(k=>$(k).value=v[k]||"");$("cHint").hidden=!(t&&t.timer);
   $("del").hidden=!t;errors();ends();suggest("station");suggest("from");
   before=snap();$("form").hidden=false;$("form").scrollTop=0;
 }
 function errors(name,date,hours){
   $("eName").hidden=!name;$("name").classList.toggle("bad",!!name);
   $("eDate").hidden=!date;$("eDate").textContent=date||"";$("end").classList.toggle("bad",!!date);
-  $("eHours").hidden=!hours;$("hours").classList.toggle("bad",!!hours);
+  $("eHours").hidden=!hours;["hours","mins"].forEach(k=>$(k).classList.toggle("bad",!!hours));
 }
 function ends(){$("noEnd").textContent=$("end").value?"لسه ما خلصش، شيل تاريخ الانتهاء":"سيب تاريخ الانتهاء فاضي لو لسه شغّال"; $("noEnd").disabled=!$("end").value;$("noEnd").style.color=$("end").value?"":"var(--mu)"}
 $("end").oninput=$("end").onchange=ends;
@@ -258,12 +313,14 @@ function suggest(k){
 document.querySelectorAll(".sug").forEach(b=>{const k=b.dataset.for;$(k).oninput=()=>suggest(k);b.onclick=e=>{const c=e.target.closest("button");if(c){$(k).value=c.textContent;suggest(k)}}});
 document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const v=Math.max(0,(parseFloat(western($("hours").value))||0)+ +b.dataset.h);$("hours").value=num(v)});
 $("save").onclick=()=>{
-  const v=Object.fromEntries(F.map(k=>[k,$(k).value.trim()])),h=western(v.hours);
-  const eN=!v.name,eD=v.end&&v.start&&v.end<v.start?"تاريخ الانتهاء قبل تاريخ البدء":"",eH=h!==""&&!/^(\d+\.?\d*|\.\d+)$/.test(h);
+  const v=Object.fromEntries(F.map(k=>[k,$(k).value.trim()])),h=western(v.hours),m=western(v.mins);
+  const eN=!v.name,eD=v.end&&v.start&&v.end<v.start?"تاريخ الانتهاء قبل تاريخ البدء":"",eH=(h!==""&&!/^(\d+\.?\d*|\.\d+)$/.test(h))||(m!==""&&!/^[0-5]?\d$/.test(m));
   errors(eN,eD,eH);
   if(eN||eD||eH){$(eN?"name":eD?"end":"hours").scrollIntoView({block:"center"});return}
-  const p={...v,hours:+h||0};
-  const ok=editing?patch(editing.id,p):commit([...db.tasks,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...p,created:Date.now(),updated:Date.now()}]);
+  const {mins,...p}=v;p.hours=(+h||0)+(+m||0)/60;
+  // Untouched hours keep their exact seconds; an end date also stops the timer.
+  if(editing&&JSON.stringify([$("hours").value,$("mins").value])===JSON.stringify(JSON.parse(before).slice(5)))p.hours=editing.hours;
+  const ok=editing?commit(db.tasks.map(t=>{if(t.id!==editing.id)return t;const n={...t,...p,updated:Date.now()};return n.end?stopped(n):n})):commit([...db.tasks,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...p,created:Date.now(),updated:Date.now(),timer:0,log:[]}]);
   if(ok){$("form").hidden=true;toast("التاسك اتحفظ")}
 };
 $("del").onclick=()=>{const t=editing;if(commit(db.tasks.filter(x=>x.id!==t.id))){$("form").hidden=true;toast("التاسك اتمسح",putBack(t))}};
@@ -293,7 +350,7 @@ function onNoApp(){toast("مفيش تطبيق على الموبايل يفتح �
 function onImport(s){
   const d=parse(s);if(!d)return toast("الملف ده مش نسخة احتياطية من Task Tracker");
   const old=db.tasks,m=new Map(old.map(t=>[t.id,t]));let n=0;
-  d.tasks.forEach(t=>{const c=m.get(t.id);if(!c||t.updated>c.updated){m.set(t.id,t);n++}});
+  d.tasks.forEach(t=>{const c=m.get(t.id);if(!c||t.updated>c.updated){m.set(t.id,{...t,timer:0});n++}});
   if(!n)return toast("كل التاسكات اللي في الملف موجودة عندك");
   if(commit([...m.values()]))toast("رجع من النسخة "+n+" تاسك",()=>commit(old));
 }
