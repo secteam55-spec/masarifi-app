@@ -85,6 +85,21 @@ find('text="[^"]*حساب العداد|text="[^"]*اتضاف')
 find('text="[^"]*دقيقة')
 print("timer counted while closed")
 
+# Priority: drag the first task below the second with a finger.
+tap('text="تاسك جديد"')
+tap('resource-id="name"')
+adb("shell", "input", "text", "SecondTask")
+time.sleep(1)
+tap('text="حفظ التاسك"')
+tap('text="[^"]*الأولوية')
+find("اسحب لتغيير الترتيب")
+grips = [list(map(int, m)) for m in re.findall(r'<node[^>]*اسحب لتغيير الترتيب[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', dump())]
+assert len(grips) == 2, grips
+(x1, y1, x2, y2), low = grips
+adb("shell", "input", "swipe", *map(str, ((x1 + x2) // 2, (y1 + y2) // 2, (x1 + x2) // 2, low[3], 1500)))
+find('بقى رقم 2')
+print("dragged into a new order")
+
 # Reminders: the day before, then on the day, with the app's process gone.
 adb("root")
 adb("wait-for-device")

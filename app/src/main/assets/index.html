@@ -26,12 +26,12 @@ h1{font-size:22px;font-weight:700;margin:0;color:var(--ink)}
 #update{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:start;background:var(--ink);color:var(--on);border-radius:6px;padding:12px 14px;margin:6px 0 10px}
 #q{width:100%;height:48px;border:1px solid var(--line);background:var(--sheet);border-radius:6px;padding:0 14px;margin-top:6px}
 input::placeholder{color:var(--mu);opacity:1}
-.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-top:8px}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-top:8px}
 .tabs button{min-height:46px;color:var(--mu);border-bottom:3px solid transparent;margin-bottom:-1px}
 .tabs button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
-.sumrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
+.sumrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px;min-height:44px}
 #group{flex:none}
-#sum{color:var(--mu);margin:0;font-size:15px}
+#sum{color:var(--mu);margin:8px 0 0;font-size:15px}
 #sum b{color:var(--tx)}
 
 /* One block per station (or per day), one line per task; a tap opens the task's details. */
@@ -42,8 +42,15 @@ input::placeholder{color:var(--mu);opacity:1}
 .day ul{list-style:none;margin:0;padding:0}
 .day li+li{border-top:1px solid var(--line)}
 .line{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:52px;padding:11px 14px;text-align:start}
-.mark{flex:none;width:20px;height:20px;margin-top:3px;border:2px solid var(--ink);border-radius:50%}
-.ok .mark{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.7 2.7L12 5.5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/16px}
+.mark{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;font:700 14px/22px Plex,sans-serif;text-align:center;color:var(--ink)}
+#queue li{display:flex;flex-wrap:wrap;background:var(--sheet)}
+#queue .line{flex:1;width:0;padding-inline-end:4px}
+#queue .more{flex:1 0 100%}
+.grip{flex:none;width:56px;touch-action:none;cursor:grab;background:linear-gradient(var(--mu) 0 2px,transparent 2px 6px,var(--mu) 6px 8px,transparent 8px 12px,var(--mu) 12px 14px) center/20px 14px no-repeat}
+.sorting li{transition:transform .15s}
+.sorting .drag{position:relative;z-index:1;transition:none;background:var(--fill)!important;box-shadow:0 0 0 2px var(--ink)}
+@media(prefers-reduced-motion:reduce){.sorting li{transition:none}}
+.ok .mark{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.7 2.7L12 5.5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/20px}
 .body{flex:1;min-width:0;overflow-wrap:anywhere}
 .name{font-weight:700;line-height:1.5;display:block}
 .ok .name{font-weight:400}
@@ -53,7 +60,7 @@ input::placeholder{color:var(--mu);opacity:1}
 .late{font-weight:700;color:var(--run)}
 .hrs{flex:none;color:var(--mu);font-size:14.5px;line-height:1.7}
 .hrs b{color:var(--ink);font-size:16px}
-.more{padding:0 45px 14px 14px;color:var(--mu);font-size:15px}
+.more{padding:0 51px 14px 14px;color:var(--mu);font-size:15px}
 .more p{margin:0 0 2px}
 .note{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-top:8px}
 .lg{display:flex;justify-content:space-between;max-width:230px}
@@ -68,7 +75,8 @@ input::placeholder{color:var(--mu);opacity:1}
 #cTime{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
 #cStop{flex:none;min-height:44px;padding:0 14px;border-radius:6px;background:var(--sheet);color:var(--ink);font-weight:700}
 .counting{background:#f0f7fd}
-.counting .mark{background:radial-gradient(circle,var(--ink) 0 5px,transparent 5.5px)}
+.counting .mark{background:var(--ink);color:var(--on)}
+#queue .counting{background:#f0f7fd}
 .quick .wide{flex:1 0 100%}
 #empty{padding:44px 8px;text-align:center;color:var(--mu)}
 #empty b{display:block;color:var(--tx);font-size:18px;margin-bottom:4px}
@@ -186,7 +194,8 @@ function migrate(d){
 function day(s){return /^\d{4}-\d\d-\d\d$/.test(s||"")?s:""}
 function parse(s){try{const d=JSON.parse(s);return Array.isArray(d.tasks)?migrate(d):null}catch(e){return null}}
 let db=parse(N.load())||{schema:SCHEMA,tasks:[],remind:"08:00"};
-const commit=tasks=>put({...db,tasks});
+// A finished task leaves the queue; if it is reopened it is placed afresh.
+const commit=tasks=>put({...db,tasks:tasks.map(t=>t.end&&t.rank!=null?{...t,rank:null}:t)});
 function put(next){
   if(!N.save(JSON.stringify(next))){toast("التغيير ما اتحفظش. اتأكد إن فيه مساحة فاضية على الموبايل وجرّب تاني.");return false}
   db=next;render();return true;
@@ -224,33 +233,56 @@ function toast(msg,undo){
 }
 
 /* ---------- list ---------- */
+/* ---------- priority ---------- */
+// Hand-placed tasks (rank) keep their order; the rest slot in by due date, then by age.
+function queue(){
+  const open=db.tasks.filter(running),due=t=>t.due||"9999",out=open.filter(t=>t.rank!=null).sort((a,b)=>a.rank-b.rank);
+  open.filter(t=>t.rank==null).sort((a,b)=>due(a).localeCompare(due(b))||(a.start||"9999").localeCompare(b.start||"9999")||(a.created||0)-(b.created||0))
+    .forEach(t=>{const i=out.findIndex(x=>due(x)>due(t));i<0?out.push(t):out.splice(i,0,t)});
+  return out;
+}
+let place=new Map();   // task id -> its number in the queue
+// Puts a task right after another one, or first when there is none.
+function moveAfter(id,prev){
+  const old=db.tasks,ids=queue().map(t=>t.id).filter(x=>x!==id);
+  ids.splice(prev?ids.indexOf(prev)+1:0,0,id);
+  const at=new Map(ids.map((x,i)=>[x,i]));
+  if(commit(old.map(t=>at.has(t.id)?{...t,rank:at.get(t.id)}:t)))toast("التاسك بقى رقم "+place.get(id),()=>commit(old));
+}
+
 let tab="all";
 const byDay=()=>db.group==="day";
 const running=t=>!t.end;
 function render(){
   const all=db.tasks,q=plain($("q").value);
   const hit=all.filter(t=>!q||plain(t.name+" "+t.station+" "+t.from+" "+(t.note||"")).includes(q));
-  const tabs={all:["الكل",hit.length],run:["شغّالة",hit.filter(running).length],done:["خلصت",hit.filter(t=>!running(t)).length]};
+  const tabs={all:["الكل",hit.length],run:["شغّالة",hit.filter(running).length],done:["خلصت",hit.filter(t=>!running(t)).length],pri:["الأولوية",""]};
+  place=new Map(queue().map((t,i)=>[t.id,i+1]));
+  const pri=tab==="pri",nth=t=>place.get(t.id)||0;
   $("tabs").innerHTML=Object.entries(tabs).map(([k,[l,n]])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${l} <span class="num">${n}</span></button>`).join("");
-  const rows=hit.filter(t=>tab==="all"||(tab==="run")===running(t))
-    .sort((a,b)=>byDay()&&b.start.localeCompare(a.start)||running(b)-running(a)||b.start.localeCompare(a.start)||(b.created||0)-(a.created||0));
+  const rows=hit.filter(t=>tab==="all"||(tab!=="done")===running(t))
+    .sort((a,b)=>pri?nth(a)-nth(b):byDay()&&b.start.localeCompare(a.start)||running(b)-running(a)||nth(a)-nth(b)||b.start.localeCompare(a.start)||(b.created||0)-(a.created||0));
   const h=rows.reduce((s,t)=>s+worked(t),0);
   $("tools").hidden=!all.length;
   $("sum").innerHTML=rows.length?`${count(rows.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، إجمالي ${time(h)}`:"";
   $("group").textContent=byDay()?"قسّم بالمحطة":"قسّم بالتاريخ";$("group").parentNode.hidden=!rows.length;
+  if(pri){
+    $("sum").textContent="رقم 1 يخلص الأول. اسحب التاسك من العلامة اللي على الشمال عشان تغيّر ترتيبه.";
+    $("group").textContent="رتّب بالمعاد";$("group").hidden=!db.tasks.some(t=>t.rank!=null);
+  }else $("group").hidden=false;
   const g=new Map();
   rows.forEach(t=>{const k=byDay()?t.start:plain(t.station).replace(/\s+/g," ");g.has(k)?g.get(k).push(t):g.set(k,[t])});
   // Stations with running work first, then the most recently received; tasks with no station last.
   const latest=ts=>ts.reduce((m,t)=>t.start>m?t.start:m,"");
   const groups=[...g];
   if(!byDay())groups.sort(([a,x],[b,y])=>!a-!b||y.some(running)-x.some(running)||latest(y).localeCompare(latest(x)));
-  $("list").innerHTML=groups.map(([k,ts])=>`<section class="day"><header><h2>${byDay()?dayTitle(k):k?bdi(ts[0].station):"من غير محطة"}</h2><span>${count(ts.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، ${time(ts.reduce((n,t)=>n+worked(t),0))}</span></header><ul>${ts.map(row).join("")}</ul></section>`).join("");
+  $("list").innerHTML=pri?(rows.length?`<section class="day"><ul id="queue">${rows.map(row).join("")}</ul></section>`:""):groups.map(([k,ts])=>`<section class="day"><header><h2>${byDay()?dayTitle(k):k?bdi(ts[0].station):"من غير محطة"}</h2><span>${count(ts.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، ${time(ts.reduce((n,t)=>n+worked(t),0))}</span></header><ul>${ts.map(row).join("")}</ul></section>`).join("");
   const c=all.find(t=>t.timer);$("clock").hidden=!c;
   if(c){$("cName").innerHTML=bdi(c.name);$("cTime").textContent=clock(since(c))}
   const e=$("empty");e.hidden=rows.length>0;
   if(!rows.length)e.innerHTML=!all.length?"<b>سجّل أول تاسك</b>دوس على «تاسك جديد» واكتب اسم التاسك والمحطة ومين مديهولك."
     :q?"<b>مفيش نتيجة للبحث ده</b>جرّب كلمة تانية أو امسح البحث."
-    :tab==="run"?"<b>مفيش تاسك شغّال دلوقتي</b>":"<b>لسه مفيش تاسك خلص</b>";
+    :tab!=="done"?"<b>مفيش تاسك شغّال دلوقتي</b>":"<b>لسه مفيش تاسك خلص</b>";
 }
 const WD=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 function dayTitle(d){
@@ -269,18 +301,18 @@ function dueLine(t){
 const clockTime=s=>{const [h,m]=s.split(":");return (h%12||12)+":"+m+(h<12?" الصبح":" مساءً")};
 // The line under a task's name gives whatever its group title doesn't.
 function under(t){
-  if(byDay())return t.station?`<span class="st">${bdi(t.station)}</span>`:"";
+  if(byDay()||tab==="pri")return t.station?`<span class="st">${bdi(t.station)}</span>`:"";
   if(!t.start)return "";
   const n=away(t.start);return `<span class="st">استلمته ${n===0?"النهارده":n===-1?"امبارح":fmt(t.start)}</span>`;
 }
 let shown="";
 function row(t){
   const r=running(t),id=esc(t.id),on=shown===t.id;
-  return `<li class="${r?"run":"ok"}${t.timer?" counting":""}"><button class="line" data-id="${id}" aria-expanded="${on}"><i class="mark" role="img" aria-label="${t.timer?"العداد شغّال":r?"شغّال":"خلص"}"></i>
+  return `<li class="${r?"run":"ok"}${t.timer?" counting":""}"><button class="line" data-id="${id}" aria-expanded="${on}"><i class="mark" role="img" aria-label="${t.timer?"العداد شغّال":r?"شغّال":"خلص"}">${r?place.get(t.id):""}</i>
 <span class="body"><span class="name">${bdi(t.name)}</span>${under(t)}${dueLine(t)}</span>
-<span class="hrs" data-live="${id}">${time(worked(t))}</span></button>
+${tab==="pri"?"":`<span class="hrs" data-live="${id}">${time(worked(t))}</span>`}</button>${tab==="pri"?`<i class="grip" data-grip="${id}" role="img" aria-label="اسحب لتغيير الترتيب"></i>`:""}
 ${on?`<div class="more">${t.from?`<p>من <strong>${bdi(t.from)}</strong></p>`:""}<p>${r?"لسه شغّال":"خلص "+(t.start===t.end?"في نفس اليوم":fmt(t.end))}</p>${t.due?`<p>معاد التسليم ${fmt(t.due)}</p>`:""}${worklog(t)}${t.note?`<div class="note" dir="${/[\u0600-\u06ff]/.test(t.note)?"rtl":"auto"}">${esc(t.note)}</div>`:""}
-<div class="quick">${r?`<button class="fin wide" data-tick="${id}">${t.timer?"إيقاف العد":"ابدأ العد"}</button><button data-fin="${id}">خلصت النهارده</button><button data-plus="${id}">زوّد ساعة</button>`:""}<button data-edit="${id}">تعديل</button></div></div>`:""}</li>`;
+<div class="quick">${r?`<button class="fin wide" data-tick="${id}">${t.timer?"إيقاف العد":"ابدأ العد"}</button><button data-fin="${id}">خلصت النهارده</button><button data-plus="${id}">زوّد ساعة</button>`:""}${r&&place.get(t.id)>1?`<button data-top="${id}">خليه الأول</button>`:""}<button data-edit="${id}">تعديل</button></div></div>`:""}</li>`;
 }
 // What the timer measured, added up per day.
 function worklog(t){
@@ -312,16 +344,51 @@ const patch=(id,p)=>commit(db.tasks.map(t=>t.id===id?{...t,...p,updated:Date.now
 const putBack=old=>()=>commit(db.tasks.some(t=>t.id===old.id)?db.tasks.map(t=>t.id===old.id?old:t):[...db.tasks,old]);
 $("list").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
-  const id=b.dataset.id||b.dataset.plus||b.dataset.fin||b.dataset.edit||b.dataset.tick,t=db.tasks.find(x=>x.id===id);if(!t)return;
+  const id=b.dataset.id||b.dataset.plus||b.dataset.fin||b.dataset.edit||b.dataset.tick||b.dataset.top,t=db.tasks.find(x=>x.id===id);if(!t)return;
   if(b.dataset.id){shown=shown===id?"":id;render()}
   else if(b.dataset.edit)openForm(t);
   else if(b.dataset.tick)tick(t);
+  else if(b.dataset.top)moveAfter(id,null);
   else if(b.dataset.plus){if(patch(id,{hours:t.hours+1}))toast("زادت ساعة",putBack(t))}
   else{const d=today();if(t.start>d)return openForm(t);if(commit(db.tasks.map(x=>x.id===id?{...stopped(x),end:d,updated:Date.now()}:x)))toast("التاسك اتقفل بتاريخ النهارده",putBack(t))}
 };
+/* Dragging a task by its grip. The others slide aside; nothing is saved until it is let go. */
+let drag=null;
+$("list").addEventListener("pointerdown",e=>{
+  const g=e.target.closest(".grip");if(!g||drag)return;
+  e.preventDefault();
+  const li=g.closest("li"),all=[...$("queue").children],y=scrollY;
+  drag={id:g.dataset.grip,li,from:all.indexOf(li),to:all.indexOf(li),y0:e.clientY+y,y:e.clientY,h:li.offsetHeight,
+    box:all.map(x=>{const b=x.getBoundingClientRect();return{x,mid:b.top+y+b.height/2,id:x.querySelector("[data-id]").dataset.id}})};
+  g.setPointerCapture(e.pointerId);li.classList.add("drag");$("queue").classList.add("sorting");
+  drag.loop=setInterval(()=>{
+    const v=drag.y<90?-9:drag.y>innerHeight-$("addBar").offsetHeight-50?9:0;if(v){scrollBy(0,v);slide()}
+  },16);
+});
+function slide(){
+  const d=drag,dy=d.y+scrollY-d.y0,mid=d.box[d.from].mid+dy;
+  d.li.style.transform=`translateY(${dy}px)`;
+  d.to=d.box.filter((b,i)=>i!==d.from&&b.mid<mid).length;
+  d.box.forEach((b,i)=>{if(i!==d.from)b.x.style.transform=i>d.from&&i<=d.to?`translateY(${-d.h}px)`:i<d.from&&i>=d.to?`translateY(${d.h}px)`:""});
+}
+$("list").addEventListener("pointermove",e=>{if(drag){drag.y=e.clientY;slide()}});
+function drop(save){
+  if(!drag)return;
+  const d=drag;clearInterval(d.loop);drag=null;
+  const rest=d.box.filter((b,i)=>i!==d.from);
+  if(!save||d.to===d.from)return render();
+  // With a search on, "first" means ahead of the next task shown, not of the hidden ones.
+  if(d.to>0)return moveAfter(d.id,rest[d.to-1].id);
+  const q=queue().map(t=>t.id).filter(x=>x!==d.id);moveAfter(d.id,q[q.indexOf(rest[0].id)-1]);
+}
+$("list").addEventListener("pointerup",()=>drop(true));
+$("list").addEventListener("pointercancel",()=>drop(false));
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.tab;render()}};
 $("q").oninput=render;
-$("group").onclick=()=>put({...db,group:byDay()?"station":"day"});
+$("group").onclick=()=>{
+  if(tab!=="pri")return put({...db,group:byDay()?"station":"day"});
+  const old=db.tasks;if(commit(old.map(t=>({...t,rank:null}))))toast("التاسكات اترتبت بمعاد التسليم",()=>commit(old));
+};
 
 /* ---------- form ---------- */
 let editing=null,before="";
@@ -387,7 +454,7 @@ function showTask(id){
   $("settings").hidden=true;$("q").value="";tab="all";shown=id;render();
   const e=[...document.querySelectorAll("[data-id]")].find(x=>x.dataset.id===id);if(e)e.scrollIntoView({block:"center"});
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();notifyState()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!drag){render();notifyState()}});
 $("sClose").onclick=()=>{$("settings").hidden=true};
 $("verTxt").textContent="النسخة اللي عندك "+N.version()+". التحديث بينزل فوقها والتاسكات بتفضل زي ما هي.";
 $("chk").onclick=()=>{asked=true;$("chk").textContent="بيدوّر…";N.checkUpdate()};
