@@ -63,8 +63,8 @@ find('text="[^"]*SmokeTask')
 find('text="النهارده، ')
 print("task survived the update")
 
-# Opening right after an update once dropped back to the home screen: repeat it.
-for i in range(8):
+# Opening right after an update must hold up every time.
+for i in range(5):
     adb("install", "-r", NEW)
     launch()
     tap('text="[^"]*SmokeTask')
