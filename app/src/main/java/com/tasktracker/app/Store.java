@@ -21,7 +21,13 @@ final class Store {
         prev = new AtomicFile(new File(dir, "tasks.prev.json"));
     }
 
-    synchronized String load() {
+    String load() {
+        synchronized (Store.class) {
+            return loadLocked();
+        }
+    }
+
+    private String loadLocked() {
         String s = read(main);
         if (valid(s)) return s;
         // Keep an unreadable file aside rather than letting the next save erase it.
@@ -30,7 +36,13 @@ final class Store {
         return valid(p) ? p : "";
     }
 
-    synchronized boolean save(String json) {
+    boolean save(String json) {
+        synchronized (Store.class) {
+            return saveLocked(json);
+        }
+    }
+
+    private boolean saveLocked(String json) {
         if (!valid(json)) return false;
         String old = read(main);
         if (valid(old)) write(prev, old);

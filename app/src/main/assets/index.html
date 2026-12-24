@@ -9,7 +9,7 @@
 @font-face{font-family:Plex;font-weight:700;src:url(fonts/arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:Plex;font-weight:400;src:url(fonts/latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
 @font-face{font-family:Plex;font-weight:700;src:url(fonts/latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
-/* One blue family throughout; red is kept for errors and deleting. */
+/* One blue family throughout; red is kept for errors, deleting and overdue tasks. */
 :root{color-scheme:light;--bg:#f4f9fd;--sheet:#fff;--ink:#2374b5;--tx:#24435c;--mu:#5b7489;--line:#d3e3f0;--fill:#e1eef8;--run:#c2453b;--on:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.55 Plex,system-ui,sans-serif}
@@ -46,6 +46,9 @@ input::placeholder{color:var(--mu);opacity:1}
 .name{font-weight:700;line-height:1.5;display:block}
 .ok .name{font-weight:400}
 .st{display:block;color:var(--mu);font-size:14.5px;line-height:1.45}
+.due{display:block;font-size:14.5px;color:var(--ink)}
+.soon{font-weight:700}
+.late{font-weight:700;color:var(--run)}
 .hrs{flex:none;color:var(--mu);font-size:14.5px;line-height:1.7}
 .hrs b{color:var(--ink);font-size:16px}
 .more{padding:0 45px 14px 14px;color:var(--mu);font-size:15px}
@@ -95,6 +98,8 @@ label small,.lab small{font-weight:400;color:var(--mu)}
 .set p{margin:0 0 10px;color:var(--mu);font-size:15px}
 .set .main{padding:0 20px;min-height:48px;font-size:16px}
 .sec{min-height:48px;padding:0 18px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);font-weight:700}
+.set .f{margin-bottom:12px;max-width:200px;display:block}
+.set .err{color:var(--run)}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
 
 #toast{position:fixed;inset:auto 16px 158px;max-width:528px;margin:0 auto;background:var(--tx);color:var(--bg);border-radius:6px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;z-index:9}
@@ -129,8 +134,10 @@ label small,.lab small{font-weight:400;color:var(--mu)}
     <div class="sug" data-for="from"></div>
     <div class="two">
       <div><label for="start">تاريخ البدء</label><input class="f" id="start" type="date"></div>
-      <div><label for="end">تاريخ الانتهاء</label><input class="f" id="end" type="date"></div>
+      <div><label for="due">معاد التسليم</label><input class="f" id="due" type="date"></div>
     </div>
+    <p class="hint" id="dHint"></p>
+    <label for="end">تاريخ الانتهاء</label><input class="f" id="end" type="date">
     <div class="err" id="eDate" hidden></div>
     <button class="txt" id="noEnd"></button>
     <span class="lab" id="lH">عدد ساعات العمل</span>
@@ -144,6 +151,10 @@ label small,.lab small{font-weight:400;color:var(--mu)}
 <section class="page" id="settings" hidden>
   <div class="in">
     <header><h1>الإعدادات</h1><button class="link" id="sClose">رجوع</button></header>
+    <div class="set"><h2>تذكير معاد التسليم</h2><p>إشعار قبل المعاد بيوم وإشعار يومها، في الوقت ده.</p>
+      <input class="f" id="remind" type="time" aria-label="وقت التذكير">
+      <p class="err" id="nOff" hidden>الإشعارات مقفولة للتطبيق، فمش هيوصلك تذكير.</p>
+      <div class="btns"><button class="main" id="nOn" hidden>شغّل الإشعارات</button><button class="sec" id="nTest">جرّب التذكير</button></div></div>
     <div class="set"><h2>التحديث</h2><p id="verTxt"></p>
       <div class="btns"><button class="sec" id="chk">شوف لو فيه تحديث</button><button class="main" id="dl" hidden>نزّل التحديث</button></div></div>
     <div class="set"><h2>نسخة احتياطية</h2><p>ملف فيه كل التاسكات. احفظه على Google Drive أو على الموبايل، وهتحتاجه لو غيّرت الموبايل أو مسحت التطبيق.</p>
@@ -156,20 +167,21 @@ label small,.lab small{font-weight:400;color:var(--mu)}
 const $=id=>document.getElementById(id);
 const SCHEMA=1;
 // In a plain browser (testing only) the bridge is replaced by localStorage.
-const N=window.Native||{load:()=>localStorage.tt||"",save:s=>{localStorage.tt=s;return true},version:()=>"dev",checkUpdate(){},downloadUpdate(){},exportFile(){},importFile(){}};
+const N=window.Native||{load:()=>localStorage.tt||"",save:s=>{localStorage.tt=s;return true},version:()=>"dev",checkUpdate(){},downloadUpdate(){},exportFile(){},importFile(){},openedTask:()=>"",canNotify:()=>true,askNotify(){},notifySettings(){},testReminder(){}};
 
 /* ---------- data ---------- */
 // Newer app versions upgrade older data here. Unknown fields are always kept.
 function migrate(d){
-  d.tasks=d.tasks.filter(t=>t&&typeof t==="object"&&t.id).map(t=>({...t,name:String(t.name||""),station:String(t.station||""),from:String(t.from||""),start:day(t.start),end:day(t.end),hours:Math.max(0,+t.hours||0),updated:+t.updated||0,timer:+t.timer||0,log:Array.isArray(t.log)?t.log:[]}));
+  d.tasks=d.tasks.filter(t=>t&&typeof t==="object"&&t.id).map(t=>({...t,name:String(t.name||""),station:String(t.station||""),from:String(t.from||""),start:day(t.start),end:day(t.end),due:day(t.due),hours:Math.max(0,+t.hours||0),updated:+t.updated||0,timer:+t.timer||0,log:Array.isArray(t.log)?t.log:[]}));
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.remind||""))d.remind="08:00";
   d.schema=Math.max(SCHEMA,+d.schema||0);
   return d;
 }
 function day(s){return /^\d{4}-\d\d-\d\d$/.test(s||"")?s:""}
 function parse(s){try{const d=JSON.parse(s);return Array.isArray(d.tasks)?migrate(d):null}catch(e){return null}}
-let db=parse(N.load())||{schema:SCHEMA,tasks:[]};
-function commit(tasks){
-  const next={...db,tasks};
+let db=parse(N.load())||{schema:SCHEMA,tasks:[],remind:"08:00"};
+const commit=tasks=>put({...db,tasks});
+function put(next){
   if(!N.save(JSON.stringify(next))){toast("التغيير ما اتحفظش. اتأكد إن فيه مساحة فاضية على الموبايل وجرّب تاني.");return false}
   db=next;render();return true;
 }
@@ -235,13 +247,22 @@ function dayTitle(d){
   const [y,m,n]=d.split("-").map(Number),t=new Date(),ago=Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-Date.UTC(y,m-1,n))/864e5);
   return (ago===0?"النهارده، ":ago===1?"امبارح، ":"يوم ")+WD[new Date(Date.UTC(y,m-1,n)).getUTCDay()]+" "+fmt(d);
 }
+// Days from today to a date; negative when it has passed.
+function away(d){const [y,m,n]=d.split("-").map(Number),t=new Date();return Math.round((Date.UTC(y,m-1,n)-Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)}
+function dueLine(t){
+  if(!t.due||!running(t))return "";
+  const n=away(t.due),late=-n;
+  const s=n===0?"التسليم النهارده":n===1?"التسليم بكره":n>1?"التسليم "+fmt(t.due):"فات معاد التسليم من "+(late===1?"يوم":late===2?"يومين":late+" "+few(late,"أيام","يوم"));
+  return `<span class="due${n<0?" late":n<2?" soon":""}">${s}</span>`;
+}
+const clockTime=s=>{const [h,m]=s.split(":");return (h%12||12)+":"+m+(h<12?" الصبح":" مساءً")};
 let shown="";
 function row(t){
   const r=running(t),id=esc(t.id),on=shown===t.id;
   return `<li class="${r?"run":"ok"}${t.timer?" counting":""}"><button class="line" data-id="${id}" aria-expanded="${on}"><i class="mark" role="img" aria-label="${t.timer?"العداد شغّال":r?"شغّال":"خلص"}"></i>
-<span class="body"><span class="name">${bdi(t.name)}</span>${t.station?`<span class="st">${bdi(t.station)}</span>`:""}</span>
+<span class="body"><span class="name">${bdi(t.name)}</span>${t.station?`<span class="st">${bdi(t.station)}</span>`:""}${dueLine(t)}</span>
 <span class="hrs" data-live="${id}">${time(worked(t))}</span></button>
-${on?`<div class="more">${t.from?`<p>من <strong>${bdi(t.from)}</strong></p>`:""}<p>${r?"لسه شغّال":"خلص "+(t.start===t.end?"في نفس اليوم":fmt(t.end))}</p>${worklog(t)}
+${on?`<div class="more">${t.from?`<p>من <strong>${bdi(t.from)}</strong></p>`:""}<p>${r?"لسه شغّال":"خلص "+(t.start===t.end?"في نفس اليوم":fmt(t.end))}</p>${t.due?`<p>معاد التسليم ${fmt(t.due)}</p>`:""}${worklog(t)}
 <div class="quick">${r?`<button class="fin wide" data-tick="${id}">${t.timer?"إيقاف العد":"ابدأ العد"}</button><button data-fin="${id}">خلصت النهارده</button><button data-plus="${id}">زوّد ساعة</button>`:""}<button data-edit="${id}">تعديل</button></div></div>`:""}</li>`;
 }
 // What the timer measured, added up per day.
@@ -286,19 +307,20 @@ $("q").oninput=render;
 
 /* ---------- form ---------- */
 let editing=null,before="";
-const F=["name","station","from","start","end","hours","mins"];
+const F=["name","station","from","start","due","end","hours","mins"];
 const snap=()=>JSON.stringify(F.map(k=>$(k).value));
 function openForm(t){
   editing=t||null;
   $("fTitle").textContent=t?"تعديل التاسك":"تاسك جديد";
   const m=t?Math.floor(t.hours*60+.01):0,v={...(t||{start:today()}),hours:Math.floor(m/60)||"",mins:m%60||""};
   F.forEach(k=>$(k).value=v[k]||"");$("cHint").hidden=!(t&&t.timer);
+  $("dHint").textContent="هيفكرك قبل معاد التسليم بيوم، ويومها، الساعة "+clockTime(db.remind)+".";
   $("del").hidden=!t;errors();ends();suggest("station");suggest("from");
   before=snap();$("form").hidden=false;$("form").scrollTop=0;
 }
 function errors(name,date,hours){
   $("eName").hidden=!name;$("name").classList.toggle("bad",!!name);
-  $("eDate").hidden=!date;$("eDate").textContent=date||"";$("end").classList.toggle("bad",!!date);
+  $("eDate").hidden=!date;$("eDate").textContent=date||"";$("end").classList.toggle("bad",/الانتهاء/.test(date||""));$("due").classList.toggle("bad",/التسليم/.test(date||""));
   $("eHours").hidden=!hours;["hours","mins"].forEach(k=>$(k).classList.toggle("bad",!!hours));
 }
 function ends(){$("noEnd").textContent=$("end").value?"لسه ما خلصش، شيل تاريخ الانتهاء":"سيب تاريخ الانتهاء فاضي لو لسه شغّال"; $("noEnd").disabled=!$("end").value;$("noEnd").style.color=$("end").value?"":"var(--mu)"}
@@ -314,14 +336,14 @@ document.querySelectorAll(".sug").forEach(b=>{const k=b.dataset.for;$(k).oninput
 document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const v=Math.max(0,(parseFloat(western($("hours").value))||0)+ +b.dataset.h);$("hours").value=num(v)});
 $("save").onclick=()=>{
   const v=Object.fromEntries(F.map(k=>[k,$(k).value.trim()])),h=western(v.hours),m=western(v.mins);
-  const eN=!v.name,eD=v.end&&v.start&&v.end<v.start?"تاريخ الانتهاء قبل تاريخ البدء":"",eH=(h!==""&&!/^(\d+\.?\d*|\.\d+)$/.test(h))||(m!==""&&!/^[0-5]?\d$/.test(m));
+  const eN=!v.name,eD=v.end&&v.start&&v.end<v.start?"تاريخ الانتهاء قبل تاريخ البدء":v.due&&v.start&&v.due<v.start?"معاد التسليم قبل تاريخ البدء":"",eH=(h!==""&&!/^(\d+\.?\d*|\.\d+)$/.test(h))||(m!==""&&!/^[0-5]?\d$/.test(m));
   errors(eN,eD,eH);
   if(eN||eD||eH){$(eN?"name":eD?"end":"hours").scrollIntoView({block:"center"});return}
   const {mins,...p}=v;p.hours=(+h||0)+(+m||0)/60;
   // Untouched hours keep their exact seconds; an end date also stops the timer.
-  if(editing&&JSON.stringify([$("hours").value,$("mins").value])===JSON.stringify(JSON.parse(before).slice(5)))p.hours=editing.hours;
+  if(editing&&JSON.stringify([$("hours").value,$("mins").value])===JSON.stringify(JSON.parse(before).slice(-2)))p.hours=editing.hours;
   const ok=editing?commit(db.tasks.map(t=>{if(t.id!==editing.id)return t;const n={...t,...p,updated:Date.now()};return n.end?stopped(n):n})):commit([...db.tasks,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...p,created:Date.now(),updated:Date.now(),timer:0,log:[]}]);
-  if(ok){$("form").hidden=true;toast("التاسك اتحفظ")}
+  if(ok){$("form").hidden=true;toast("التاسك اتحفظ");if(p.due&&!p.end&&!N.canNotify())N.askNotify()}
 };
 $("del").onclick=()=>{const t=editing;if(commit(db.tasks.filter(x=>x.id!==t.id))){$("form").hidden=true;toast("التاسك اتمسح",putBack(t))}};
 function closeForm(){if(snap()!==before&&!confirm("تقفل من غير ما تحفظ؟"))return;$("form").hidden=true}
@@ -330,7 +352,24 @@ $("add").onclick=()=>openForm();
 
 /* ---------- settings, backup, update ---------- */
 let asked=false;
-$("goSet").onclick=()=>{$("settings").hidden=false};
+$("goSet").onclick=()=>{$("remind").value=db.remind;notifyState();$("settings").hidden=false};
+function notifyState(){const on=N.canNotify();$("nOff").hidden=$("nOn").hidden=on;$("nTest").hidden=!on}
+$("remind").onchange=()=>{const v=$("remind").value;if(!v){$("remind").value=db.remind;return}if(v!==db.remind&&put({...db,remind:v}))toast("التذكير بقى الساعة "+clockTime(v))};
+let wantOn=false;
+$("nOn").onclick=()=>{wantOn=true;N.askNotify()};
+$("nTest").onclick=()=>{N.testReminder();toast("اقفل التطبيق، وهيوصلك إشعار بعد دقيقة")};
+function onNotify(r){
+  notifyState();
+  if(!r&&wantOn)N.notifySettings();   // already refused before: only the phone's own page can turn it on
+  else if(!r)toast("الإشعارات مقفولة، فمش هيوصلك تذكير. تقدر تشغّلها من الإعدادات.");
+  wantOn=false;
+}
+function showTask(id){
+  const t=db.tasks.find(x=>x.id===id);if(!t)return;
+  $("settings").hidden=true;$("q").value="";tab="all";shown=id;render();
+  const e=[...document.querySelectorAll("[data-id]")].find(x=>x.dataset.id===id);if(e)e.scrollIntoView({block:"center"});
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();notifyState()}});
 $("sClose").onclick=()=>{$("settings").hidden=true};
 $("verTxt").textContent="النسخة اللي عندك "+N.version()+". التحديث بينزل فوقها والتاسكات بتفضل زي ما هي.";
 $("chk").onclick=()=>{asked=true;$("chk").textContent="بيدوّر…";N.checkUpdate()};
@@ -361,6 +400,7 @@ function onBack(){
   return false;
 }
 render();
+showTask(N.openedTask());
 N.checkUpdate();
 </script>
 </body>

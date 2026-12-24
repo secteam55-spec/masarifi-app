@@ -1,9 +1,13 @@
 package com.tasktracker.app;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -27,12 +31,15 @@ public class MainActivity extends Activity {
     private WebView web;
     private Store store;
     private String pendingExport;
+    private volatile String openTask = "";
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         store = new Store(this);
         if (state != null) pendingExport = state.getString("export");
+        else openTask = taskOf(getIntent());
+        Reminders.run(this);
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.bg));
         web.getSettings().setJavaScriptEnabled(true);
@@ -52,6 +59,26 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString("export", pendingExport);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (!taskOf(i).isEmpty()) js("showTask", taskOf(i));
+    }
+
+    private static String taskOf(Intent i) {
+        String t = i == null ? null : i.getStringExtra("task");
+        return t == null ? "" : t;
+    }
+
+    private boolean notificationsOn() {
+        return getSystemService(NotificationManager.class).areNotificationsEnabled();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] names, int[] results) {
+        js("onNotify", notificationsOn() ? "ok" : "");
     }
 
     @Override
@@ -102,7 +129,45 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean save(String json) {
-            return store.save(json);
+            Reminders.run(MainActivity.this); // anything due under the old data comes first
+            boolean ok = store.save(json);
+            Reminders.schedule(MainActivity.this);
+            return ok;
+        }
+
+        /** The task whose reminder opened the app, once. */
+        @JavascriptInterface
+        public String openedTask() {
+            String t = openTask;
+            openTask = "";
+            return t;
+        }
+
+        @JavascriptInterface
+        public boolean canNotify() {
+            return notificationsOn();
+        }
+
+        /** Answers through onNotify. */
+        @JavascriptInterface
+        public void askNotify() {
+            runOnUiThread(() -> {
+                if (notificationsOn()) js("onNotify", "ok");
+                else if (Build.VERSION.SDK_INT >= 33)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3);
+                else js("onNotify", "");
+            });
+        }
+
+        @JavascriptInterface
+        public void notifySettings() {
+            runOnUiThread(() -> open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()), 0));
+        }
+
+        @JavascriptInterface
+        public void testReminder() {
+            Reminders.test(MainActivity.this);
         }
 
         @JavascriptInterface

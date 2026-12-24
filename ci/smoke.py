@@ -1,5 +1,5 @@
 """Drives the real app on an emulator: add a task in the published version, install the new one over it, expect the task to survive."""
-import re, subprocess, sys, time
+import datetime, json, re, subprocess, sys, time
 
 PKG = "com.tasktracker.app"
 OLD, NEW = sys.argv[1:3]
@@ -67,3 +67,41 @@ tap('text="إيقاف العد"')
 find('text="[^"]*حساب العداد|text="[^"]*اتضاف')
 find('text="[^"]*دقيقة')
 print("timer counted while closed")
+
+# Reminders: the day before, then on the day, with the app's process gone.
+adb("root")
+adb("wait-for-device")
+time.sleep(3)
+adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+FILE = f"/data/data/{PKG}/files/tasks.json"
+
+
+def remind(days, expect):
+    adb("shell", "am", "force-stop", PKG)
+    now = datetime.datetime.strptime(adb("shell", "date", "+%Y-%m-%dT%H:%M:%S").strip(), "%Y-%m-%dT%H:%M:%S")
+    at = now + datetime.timedelta(seconds=100)
+    db = json.loads(adb("shell", "cat", FILE))
+    assert db["tasks"][0]["hours"] > 0.016, db
+    db["remind"] = at.strftime("%H:%M")
+    db["tasks"][0]["due"] = (at.date() + datetime.timedelta(days=days)).isoformat()
+    json.dump(db, open("db.json", "w"))
+    adb("push", "db.json", "/data/local/tmp/db.json")
+    adb("shell", "cp", "/data/local/tmp/db.json", FILE)
+    launch()
+    find('text="[^"]*التسليم')
+    adb("shell", "input", "keyevent", "HOME")
+    time.sleep(2)
+    adb("shell", "am", "kill", PKG)
+    assert "tasks" in db and expect not in adb("shell", "dumpsys", "notification", "--noredact")
+    for _ in range(30):
+        time.sleep(5)
+        if expect in adb("shell", "dumpsys", "notification", "--noredact"):
+            print("reminder shown, days before:", days)
+            return
+    print(adb("shell", "dumpsys", "alarm")[-3000:])
+    print(adb("logcat", "-d", "-t", "200", "*:E"))
+    sys.exit("no reminder")
+
+
+remind(1, "المفروض يخلص بكره: SmokeTask")
+remind(0, "المفروض يخلص النهارده: SmokeTask")
