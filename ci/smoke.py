@@ -1,8 +1,8 @@
-"""Drives the real app on an emulator: add a task, reinstall over it, expect the task to survive."""
+"""Drives the real app on an emulator: add a task in the published version, install the new one over it, expect the task to survive."""
 import re, subprocess, sys, time
 
 PKG = "com.tasktracker.app"
-APK = sys.argv[1]
+OLD, NEW = sys.argv[1:3]
 
 
 def adb(*a):
@@ -38,7 +38,7 @@ def launch():
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
 
 
-print(adb("install", APK))
+print(adb("install", OLD))
 launch()
 tap('text="تاسك جديد"')
 tap('resource-id="name"')
@@ -48,9 +48,10 @@ tap('text="حفظ التاسك"')
 find('text="[^"]*SmokeTask')
 
 adb("shell", "am", "force-stop", PKG)
-out = adb("install", "-r", APK)
+out = adb("install", "-r", NEW)
 print(out)
 assert "Success" in out
 launch()
 find('text="[^"]*SmokeTask')
+find('text="استلمتها النهارده')
 print("task survived the update")

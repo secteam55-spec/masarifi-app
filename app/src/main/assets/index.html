@@ -10,8 +10,7 @@
 @font-face{font-family:Plex;font-weight:400;src:url(fonts/latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
 @font-face{font-family:Plex;font-weight:700;src:url(fonts/latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
 /* Colours follow the control room: red = closed breaker, task running; green = open, task done. */
-:root{color-scheme:light;--bg:#f3f6f8;--sheet:#fff;--ink:#12395b;--tx:#1b2b38;--mu:#566a7a;--line:#cbd6de;--fill:#e4ebf0;--run:#c4281c;--done:#14784a;--on:#fff}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1d29;--sheet:#172a39;--ink:#8fc1ea;--tx:#e6eef4;--mu:#9db1c0;--line:#33495a;--fill:#203647;--run:#ff7668;--done:#5fd39a;--on:#0f1d29}}
+:root{color-scheme:light;--bg:#fbfdfe;--sheet:#fff;--ink:#2374b5;--tx:#2a3b48;--mu:#5f7382;--line:#d9e4ec;--fill:#e8f2fa;--run:#d63a2e;--done:#17824e;--on:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.55 Plex,system-ui,sans-serif}
 button,input{font:inherit;color:inherit}
@@ -33,13 +32,16 @@ input::placeholder{color:var(--mu);opacity:1}
 #sum{color:var(--mu);margin:12px 0 2px;font-size:15px}
 #sum b{color:var(--tx)}
 
-/* The list hangs off one busbar, one breaker per task. */
-#list{list-style:none;margin:0;padding:0;position:relative}
-#list li{position:relative;padding-inline-start:34px}
-#list li::before{content:"";position:absolute;inset-inline-start:8px;top:0;bottom:0;width:4px;background:var(--ink)}
-#list li:first-child::before{top:14px}
-#list li:last-child::before{bottom:auto;height:30px}
-#list li:first-child:last-child::before{top:14px;height:16px}
+/* Each day is its own bus section, one breaker per task. */
+.bus{list-style:none;margin:0;padding:0}
+.day{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0 8px;margin-top:10px;border-bottom:2px solid var(--ink)}
+.day h2{margin:0;font-size:17px;color:var(--ink)}
+.day span{flex:none;color:var(--mu);font-size:14.5px}
+#list .bus li{position:relative;padding-inline-start:34px}
+#list .bus li::before{content:"";position:absolute;inset-inline-start:8px;top:0;bottom:0;width:4px;background:var(--ink)}
+#list .bus li:first-child::before{top:14px}
+#list .bus li:last-child::before{bottom:auto;height:30px}
+#list .bus li:first-child:last-child::before{top:14px;height:16px}
 .brk{position:absolute;inset-inline-start:0;top:20px;width:20px;height:20px;border:3px solid var(--done);background:var(--bg)}
 .run .brk{border-color:var(--run);background:var(--run)}
 .task{border-bottom:1px solid var(--line);padding:14px 0 12px}
@@ -100,7 +102,7 @@ label small,.lab small{font-weight:400;color:var(--mu)}
     <div class="tabs" id="tabs"></div>
     <p id="sum"></p>
   </div>
-  <ul id="list"></ul>
+  <div id="list"></div>
   <div id="empty" hidden></div>
 </main>
 <div class="bar" id="addBar"><div><button class="main" id="add">تاسك جديد</button></div></div>
@@ -192,20 +194,28 @@ function render(){
   const tabs={all:["الكل",hit.length],run:["شغّالة",hit.filter(running).length],done:["خلصت",hit.filter(t=>!running(t)).length]};
   $("tabs").innerHTML=Object.entries(tabs).map(([k,[l,n]])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${l} <span class="num">${n}</span></button>`).join("");
   const rows=hit.filter(t=>tab==="all"||(tab==="run")===running(t))
-    .sort((a,b)=>running(b)-running(a)||(running(a)?b.start.localeCompare(a.start):b.end.localeCompare(a.end))||b.updated-a.updated);
+    .sort((a,b)=>b.start.localeCompare(a.start)||running(b)-running(a)||(b.created||0)-(a.created||0));
   const h=Math.round(rows.reduce((s,t)=>s+t.hours,0)*100)/100;
   $("tools").hidden=!all.length;
   $("sum").innerHTML=rows.length?`${count(rows.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، إجمالي <b>${num(h)}</b> ${hoursWord(h)}`:"";
-  $("list").innerHTML=rows.map(row).join("");
+  const days=new Map();
+  rows.forEach(t=>days.has(t.start)?days.get(t.start).push(t):days.set(t.start,[t]));
+  $("list").innerHTML=[...days].map(([d,ts])=>`<section><div class="day"><h2>${dayTitle(d)}</h2><span>${count(ts.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}</span></div><ul class="bus">${ts.map(row).join("")}</ul></section>`).join("");
   const e=$("empty");e.hidden=rows.length>0;
   if(!rows.length)e.innerHTML=!all.length?"<b>سجّل أول تاسك</b>دوس على «تاسك جديد» واكتب اسم التاسك والمحطة ومين مديهولك."
     :q?"<b>مفيش نتيجة للبحث ده</b>جرّب كلمة تانية أو امسح البحث."
     :tab==="run"?"<b>مفيش تاسك شغّال دلوقتي</b>":"<b>لسه مفيش تاسك خلص</b>";
 }
+const WD=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+// Tasks are grouped by start date, the day they were received.
+function dayTitle(d){
+  if(!d)return "من غير تاريخ استلام";
+  const [y,m,n]=d.split("-").map(Number),t=new Date(),ago=Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-Date.UTC(y,m-1,n))/864e5);
+  return "استلمتها "+(ago===0?"النهارده، ":ago===1?"امبارح، ":"يوم ")+WD[new Date(Date.UTC(y,m-1,n)).getUTCDay()]+" "+fmt(d);
+}
 function row(t){
   const r=running(t);
-  const when=r?`<span class="state">شغّال</span>${t.start?" من "+fmt(t.start):""}`
-    :`<span class="state">خلص</span> ${!t.start||t.start===t.end?fmt(t.end):fmt(t.start)+" إلى "+fmt(t.end)}`;
+  const when=r?'<span class="state">شغّال</span>':`<span class="state">خلص</span> ${t.start===t.end?"في نفس اليوم":fmt(t.end)}`;
   return `<li class="${r?"run":"ok"}"><i class="brk"></i><div class="task"><button class="open" data-id="${esc(t.id)}">
 <span class="body"><span class="name">${bdi(t.name)}</span>
 ${t.station?`<span class="meta"><strong>${bdi(t.station)}</strong></span>`:""}

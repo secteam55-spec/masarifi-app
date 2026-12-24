@@ -18,6 +18,10 @@ jobs:
         with:
           gradle-version: '8.7'
       - run: gradle :app:assembleRelease --no-daemon
+      - name: Get the version people have now
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download task-tracker -p TaskTracker.apk -O published.apk
       - run: cp app/build/outputs/apk/release/app-release.apk TaskTracker.apk
       - name: Enable KVM
         run: |
@@ -32,7 +36,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 ci/smoke.py TaskTracker.apk
+          script: python3 ci/smoke.py published.apk TaskTracker.apk
       - name: Publish on the fixed link
         env:
           GH_TOKEN: ${{ github.token }}
