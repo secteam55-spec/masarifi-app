@@ -9,8 +9,8 @@
 @font-face{font-family:Plex;font-weight:700;src:url(fonts/arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:Plex;font-weight:400;src:url(fonts/latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
 @font-face{font-family:Plex;font-weight:700;src:url(fonts/latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
-/* Colours follow the control room: red = closed breaker, task running; green = open, task done. */
-:root{color-scheme:light;--bg:#fbfdfe;--sheet:#fff;--ink:#2374b5;--tx:#2a3b48;--mu:#5f7382;--line:#d9e4ec;--fill:#e8f2fa;--run:#d63a2e;--done:#17824e;--on:#fff}
+/* One blue family throughout; red is kept for errors and deleting. */
+:root{color-scheme:light;--bg:#f4f9fd;--sheet:#fff;--ink:#2374b5;--tx:#24435c;--mu:#5b7489;--line:#d3e3f0;--fill:#e1eef8;--run:#c2453b;--on:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.55 Plex,system-ui,sans-serif}
 button,input{font:inherit;color:inherit}
@@ -32,33 +32,28 @@ input::placeholder{color:var(--mu);opacity:1}
 #sum{color:var(--mu);margin:12px 0 2px;font-size:15px}
 #sum b{color:var(--tx)}
 
-/* Each day is its own bus section, one breaker per task. */
-.bus{list-style:none;margin:0;padding:0}
-.day{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0 8px;margin-top:10px;border-bottom:2px solid var(--ink)}
-.day h2{margin:0;font-size:17px;color:var(--ink)}
-.day span{flex:none;color:var(--mu);font-size:14.5px}
-#list .bus li{position:relative;padding-inline-start:34px}
-#list .bus li::before{content:"";position:absolute;inset-inline-start:8px;top:0;bottom:0;width:4px;background:var(--ink)}
-#list .bus li:first-child::before{top:14px}
-#list .bus li:last-child::before{bottom:auto;height:30px}
-#list .bus li:first-child:last-child::before{top:14px;height:16px}
-.brk{position:absolute;inset-inline-start:0;top:20px;width:20px;height:20px;border:3px solid var(--done);background:var(--bg)}
-.run .brk{border-color:var(--run);background:var(--run)}
-.task{border-bottom:1px solid var(--line);padding:14px 0 12px}
-li:last-child .task{border:0}
-.open{display:flex;gap:12px;width:100%;text-align:start;align-items:flex-start}
+/* One block per day, one line per task; a tap opens the task's details. */
+.day{background:var(--sheet);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+.day header{min-height:0;background:var(--fill);padding:10px 14px;align-items:baseline;gap:12px}
+.day h2{margin:0;font-size:16.5px;color:var(--ink)}
+.day header span{flex:none;color:var(--mu);font-size:14.5px}
+.day ul{list-style:none;margin:0;padding:0}
+.day li+li{border-top:1px solid var(--line)}
+.line{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:52px;padding:11px 14px;text-align:start}
+.mark{flex:none;width:20px;height:20px;margin-top:3px;border:2px solid var(--ink);border-radius:50%}
+.ok .mark{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.7 2.7L12 5.5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/16px}
 .body{flex:1;min-width:0;overflow-wrap:anywhere}
-.name{font-weight:700;font-size:17px;line-height:1.45;display:block}
-.meta{display:block;color:var(--mu);font-size:14.5px}
-.meta strong{color:var(--tx);font-weight:400}
-.hrs{flex:none;text-align:center;min-width:46px;line-height:1.2}
-.hrs b{display:block;font-size:22px;color:var(--ink)}
-.hrs span{font-size:13px;color:var(--mu)}
-.quick{display:flex;gap:10px;margin-top:10px}
-.quick button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--sheet)}
-.quick .fin{color:var(--done);font-weight:700}
-.state{font-weight:700}
-.run .state{color:var(--run)} .ok .state{color:var(--done)}
+.name{font-weight:700;line-height:1.5;display:block}
+.ok .name{font-weight:400}
+.st{display:block;color:var(--mu);font-size:14.5px;line-height:1.45}
+.hrs{flex:none;color:var(--mu);font-size:14.5px;line-height:1.7}
+.hrs b{color:var(--ink);font-size:16px}
+.more{padding:0 45px 14px 14px;color:var(--mu);font-size:15px}
+.more p{margin:0 0 2px}
+.more strong{color:var(--tx);font-weight:400}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.quick button{min-height:44px;padding:0 14px;border-radius:6px;background:var(--fill);color:var(--ink)}
+.quick .fin{background:var(--ink);color:var(--on);font-weight:700}
 #empty{padding:44px 8px;text-align:center;color:var(--mu)}
 #empty b{display:block;color:var(--tx);font-size:18px;margin-bottom:4px}
 
@@ -200,7 +195,7 @@ function render(){
   $("sum").innerHTML=rows.length?`${count(rows.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، إجمالي <b>${num(h)}</b> ${hoursWord(h)}`:"";
   const days=new Map();
   rows.forEach(t=>days.has(t.start)?days.get(t.start).push(t):days.set(t.start,[t]));
-  $("list").innerHTML=[...days].map(([d,ts])=>`<section><div class="day"><h2>${dayTitle(d)}</h2><span>${count(ts.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}</span></div><ul class="bus">${ts.map(row).join("")}</ul></section>`).join("");
+  $("list").innerHTML=[...days].map(([d,ts])=>`<section class="day"><header><h2>${dayTitle(d)}</h2><span>${count(ts.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}</span></header><ul>${ts.map(row).join("")}</ul></section>`).join("");
   const e=$("empty");e.hidden=rows.length>0;
   if(!rows.length)e.innerHTML=!all.length?"<b>سجّل أول تاسك</b>دوس على «تاسك جديد» واكتب اسم التاسك والمحطة ومين مديهولك."
     :q?"<b>مفيش نتيجة للبحث ده</b>جرّب كلمة تانية أو امسح البحث."
@@ -209,27 +204,26 @@ function render(){
 const WD=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 // Tasks are grouped by start date, the day they were received.
 function dayTitle(d){
-  if(!d)return "من غير تاريخ استلام";
+  if(!d)return "من غير تاريخ";
   const [y,m,n]=d.split("-").map(Number),t=new Date(),ago=Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-Date.UTC(y,m-1,n))/864e5);
-  return "استلمتها "+(ago===0?"النهارده، ":ago===1?"امبارح، ":"يوم ")+WD[new Date(Date.UTC(y,m-1,n)).getUTCDay()]+" "+fmt(d);
+  return (ago===0?"النهارده، ":ago===1?"امبارح، ":"يوم ")+WD[new Date(Date.UTC(y,m-1,n)).getUTCDay()]+" "+fmt(d);
 }
+let shown="";
 function row(t){
-  const r=running(t);
-  const when=r?'<span class="state">شغّال</span>':`<span class="state">خلص</span> ${t.start===t.end?"في نفس اليوم":fmt(t.end)}`;
-  return `<li class="${r?"run":"ok"}"><i class="brk"></i><div class="task"><button class="open" data-id="${esc(t.id)}">
-<span class="body"><span class="name">${bdi(t.name)}</span>
-${t.station?`<span class="meta"><strong>${bdi(t.station)}</strong></span>`:""}
-${t.from?`<span class="meta">من ${bdi(t.from)}</span>`:""}
-<span class="meta">${when}</span></span>
-<span class="hrs"><b class="num">${num(t.hours)}</b><span>${hoursWord(t.hours)}</span></span></button>
-${r?`<div class="quick"><button data-plus="${esc(t.id)}">زوّد ساعة</button><button class="fin" data-fin="${esc(t.id)}">خلصت النهارده</button></div>`:""}</div></li>`;
+  const r=running(t),id=esc(t.id),on=shown===t.id;
+  return `<li class="${r?"run":"ok"}"><button class="line" data-id="${id}" aria-expanded="${on}"><i class="mark" role="img" aria-label="${r?"شغّال":"خلص"}"></i>
+<span class="body"><span class="name">${bdi(t.name)}</span>${t.station?`<span class="st">${bdi(t.station)}</span>`:""}</span>
+<span class="hrs"><b class="num">${num(t.hours)}</b> ${hoursWord(t.hours)}</span></button>
+${on?`<div class="more">${t.from?`<p>من <strong>${bdi(t.from)}</strong></p>`:""}<p>${r?"لسه شغّال":"خلص "+(t.start===t.end?"في نفس اليوم":fmt(t.end))}</p>
+<div class="quick">${r?`<button class="fin" data-fin="${id}">خلصت النهارده</button><button data-plus="${id}">زوّد ساعة</button>`:""}<button data-edit="${id}">تعديل</button></div></div>`:""}</li>`;
 }
 const patch=(id,p)=>commit(db.tasks.map(t=>t.id===id?{...t,...p,updated:Date.now()}:t));
 const putBack=old=>()=>commit(db.tasks.some(t=>t.id===old.id)?db.tasks.map(t=>t.id===old.id?old:t):[...db.tasks,old]);
 $("list").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
-  const id=b.dataset.id||b.dataset.plus||b.dataset.fin,t=db.tasks.find(x=>x.id===id);if(!t)return;
-  if(b.dataset.id)openForm(t);
+  const id=b.dataset.id||b.dataset.plus||b.dataset.fin||b.dataset.edit,t=db.tasks.find(x=>x.id===id);if(!t)return;
+  if(b.dataset.id){shown=shown===id?"":id;render()}
+  else if(b.dataset.edit)openForm(t);
   else if(b.dataset.plus){if(patch(id,{hours:t.hours+1}))toast("زادت ساعة",putBack(t))}
   else{const d=today();if(t.start>d)return openForm(t);if(patch(id,{end:d}))toast("التاسك اتقفل بتاريخ النهارده",putBack(t))}
 };

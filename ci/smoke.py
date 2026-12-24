@@ -53,5 +53,5 @@ print(out)
 assert "Success" in out
 launch()
 find('text="[^"]*SmokeTask')
-find('text="استلمتها النهارده')
+find('text="النهارده، ')
 print("task survived the update")
