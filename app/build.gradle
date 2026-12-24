@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+android {
+    namespace 'com.tasktracker.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.tasktracker.app'   // never change: Android keeps the data per id
+        minSdk 26
+        targetSdk 34
+        versionCode build
+        versionName "1.${build}"
+    }
+    signingConfigs {
+        // The key lives in the repo on purpose: every build must carry the same
+        // signature, or Android refuses to install it over the previous version.
+        app {
+            storeFile file('app.keystore')
+            storePassword 'tasktracker'
+            keyAlias 'app'
+            keyPassword 'tasktracker'
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.app } }
+    buildFeatures { buildConfig true }
+    lint { checkReleaseBuilds false }
+}

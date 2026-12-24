@@ -1,0 +1,69 @@
+package com.tasktracker.app;
+
+import android.content.Context;
+import android.util.AtomicFile;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+
+/** Tasks live in files/tasks.json; the version before the last save is kept in tasks.prev.json. */
+final class Store {
+    private final File dir;
+    private final AtomicFile main;
+    private final AtomicFile prev;
+
+    Store(Context c) {
+        dir = c.getFilesDir();
+        main = new AtomicFile(new File(dir, "tasks.json"));
+        prev = new AtomicFile(new File(dir, "tasks.prev.json"));
+    }
+
+    synchronized String load() {
+        String s = read(main);
+        if (valid(s)) return s;
+        // Keep an unreadable file aside rather than letting the next save erase it.
+        if (s != null) write(new AtomicFile(new File(dir, "tasks.damaged.json")), s);
+        String p = read(prev);
+        return valid(p) ? p : "";
+    }
+
+    synchronized boolean save(String json) {
+        if (!valid(json)) return false;
+        String old = read(main);
+        if (valid(old)) write(prev, old);
+        return write(main, json);
+    }
+
+    private static boolean valid(String s) {
+        if (s == null || s.isEmpty()) return false;
+        try {
+            return new JSONObject(s).optJSONArray("tasks") != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static String read(AtomicFile f) {
+        try {
+            return new String(f.readFully(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static boolean write(AtomicFile f, String s) {
+        FileOutputStream out = null;
+        try {
+            out = f.startWrite();
+            out.write(s.getBytes(StandardCharsets.UTF_8));
+            f.finishWrite(out);
+            return true;
+        } catch (Exception e) {
+            if (out != null) f.failWrite(out);
+            return false;
+        }
+    }
+}
