@@ -47,6 +47,13 @@ nav button{flex:1;padding:10px 2px 8px;color:var(--mut);font-size:15px}nav butto
 .apply .in{max-width:620px;margin:auto}.apply .btn{background:#fff;color:var(--ink)}.apply .btn2{background:#2D4C44;color:#fff}
 .toast{position:fixed;inset:calc(12px + env(safe-area-inset-top)) 16px auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;z-index:9;text-align:center}
 [hidden]{display:none!important}
+.road{position:relative;margin-top:8px}.road svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.st{position:relative;display:flex;align-items:center;width:100%;min-height:104px;padding:10px 128px 10px 0;text-align:start}.st.sm{min-height:62px;padding-block:6px}
+.st .nd{position:absolute;top:50%;transform:translate(50%,-50%);width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:#fff;border:3px solid #BFD3CC;color:var(--mut)}
+.st.sm .nd{width:26px;height:26px;border-width:0}.st .nd.go{border:0;background:radial-gradient(circle,#fff 0 18px,transparent 18.5px),conic-gradient(var(--main) var(--p),#CFE0DA 0);color:var(--main)}
+.st .nd.ok,.st .nd.end{background:var(--main);border-color:var(--main);color:#fff}.st .nd.ok::after{content:"";width:18px;height:9px;border:solid #fff;border-width:0 0 4px 4px;transform:rotate(-45deg) translate(2px,-2px)}
+.here{display:inline-block;background:var(--ink);color:#fff;border-radius:8px;padding:2px 10px;font-size:14px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.nums b{display:block;font-size:20px;line-height:1.3}
 </style></head><body>
 <main id="m"></main>
 <div class="apply" id="ap" hidden></div>
@@ -144,10 +151,11 @@ function commit(cfg,msg){
 }
 
 /* ---------- screens ---------- */
-const TABS=[["today","اليوم"],["list","الجدول"],["suras","السور"],["plan","الخطة"]];
+const TABS=[["today","اليوم"],["list","الجدول"],["suras","السور"],["road","الرحلة"],["plan","الخطة"]];
 function draw(){
   $("nav").innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':""}>${t}</button>`).join("");
-  $("m").innerHTML={today:vToday,list:vList,suras:vSuras,plan:vPlan}[tab]();
+  $("m").innerHTML={today:vToday,list:vList,suras:vSuras,road:vRoad,plan:vPlan}[tab]();
+  if(tab==="road")drawRoad();
   drawApply();
 }
 function vToday(){
@@ -195,6 +203,66 @@ function vSuras(){
   return `<h1>السور</h1><p class="mut">بترتيب الخطة. تم ${full} من 114 سورة. الموضوع لمحة سريعة، والمرجع هو التفسير.</p><div class="card" style="padding-block:4px">${L.map(s=>{const d=s.at.map(q=>when[q]).filter(Boolean).sort(),notes=s.ps.filter(q=>S.notes[q]);
     return `<button class="li" ${d.length?`data-day="${d[0]}"`:""}><span class="sp"><b>${s.name}</b> <span class="mut">${s.n} آية</span><br>${s.th}<br><span class="mut">${d.length?fmt(d[0])+(d[d.length-1]!==d[0]?" إلى "+fmt(d[d.length-1]):""):"محفوظة من قبل"}</span>${notes.map(q=>`<br><span style="color:var(--main)">ص ${q}: ${esc(S.notes[q])}</span>`).join("")}</span><span class="dot ${s.done===s.at.length?"on":s.done?"half":""}"></span></button>`}).join("")}</div>`;
 }
+/* The journey: groups of surahs in the order they are memorized (juz 28-30 whole, then about 20
+   pages each), with the breaks between them, from the first day to the last. */
+function stops(){
+  const k=new Set(known()),when={},t=today(),part=s=>s>=78?"جزء عم":s>=67?"جزء تبارك":s>=58?"جزء قد سمع":"";
+  for(const r of plan)for(const i of r.n)(when[i]=when[i]||[]).push(r.d);
+  const G=[];let g=null;
+  for(const n of E.ORDERS[S.cfg.order]||E.ORDERS.rev){
+    const at=E.bySurah[n],w=E.total(at),pt=n===1&&!g?"جزء عم":part(n);
+    if(!g||pt!==g.pt||!pt&&g.w>=18&&n!==1){g={pt,s:[],at:[],w:0};G.push(g)}
+    g.s.push(n);g.at.push(...at);g.w+=w;
+  }
+  let sum=0,q=0;
+  const out=G.map(g=>{
+    const d=g.at.flatMap(i=>when[i]||[]).sort(),nm=n=>DATA.surahs[n-1][0],done=E.total(g.at.filter(i=>k.has(i)));
+    sum+=g.w;const c=Math.floor(sum/151+1e-6),mark=c>q&&c<4?["","ربع القرآن","نص القرآن","تلات أرباع القرآن"][c]:"";q=c;
+    return {t:"s",title:g.pt||(g.s.length>1?nm(g.s[0])+" إلى "+nm(g.s[g.s.length-1]):nm(g.s[0])),sub:g.pt?nm(g.s[0])+" إلى "+nm(g.s[g.s.length-1]):"",
+      from:d[0]||"",to:d[d.length-1]||"",pc:Math.min(1,done/g.w),done:g.at.every(i=>k.has(i)),mark}});
+  let b=null;
+  for(const r of plan){ // runs of break days, and the final reviews
+    const kind=BN[r.k]?r.k:r.k==="final"?"final":"";
+    if(!kind){b=null;continue}
+    if(b&&b.t===kind)b.to=r.d;else if(!(kind==="final"&&out.some(x=>x.t==="final")))out.push(b={t:kind,title:BN[kind]||"ختمتين غيبًا",from:r.d,to:r.d});
+    else {b=out.find(x=>x.t==="final");b.to=r.d}
+  }
+  out.forEach(x=>{if(x.t!=="s"){x.done=x.to<t;x.now=x.from<=t&&t<=x.to}});
+  out.sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:0);
+  const ln=lastNew(plan),f=out.findIndex(x=>x.t==="final");
+  if(ln)out.splice(f<0?out.length:f,0,{t:"goal",title:"ختام الحفظ",sub:"604 صفحة",from:ln,to:ln,done:E.A.length===k.size});
+  out.unshift({t:"start",title:"البداية",from:plan[0].d,to:plan[0].d,done:plan[0].d<=t});
+  const e=plan[plan.length-1].d;out.push({t:"end",title:"نهاية الرحلة",sub:"حافظ وفاهم بإذن الله",from:e,to:e,done:e<t});
+  let at=t<plan[0].d?0:out.findIndex(x=>x.now);
+  if(at<0)at=out.findIndex(x=>!x.done);
+  if(at<0)at=out.length-1;
+  out.at=at;return out;
+}
+function vRoad(){
+  const L=stops(),t=today(),a=plan[0].d,z=plan[plan.length-1].d,k=E.total(known());
+  const gone=Math.max(0,Math.min(plan.length,E.day(t)-E.day(a))),left=plan.length-gone;
+  const span=x=>x.from?x.from===x.to?fmt(x.from):fmt(x.from,x.from.slice(0,4)!==x.to.slice(0,4))+" إلى "+fmt(x.to):"محفوظ من قبل";
+  return `<h1>الرحلة</h1><div class="card"><div class="row"><div class="sp"><span class="mut">البداية</span><br><b>${fmt(a)}</b></div><div style="text-align:end"><span class="mut">النهاية</span><br><b>${fmt(z)}</b></div></div>
+  <div class="bar" role="img" aria-label="تم حفظ ${(k/6.04).toFixed(1)} في المية"><b style="width:${k/6.04}%"></b></div>
+  <div class="nums"><div><b>${+k.toFixed(1)}</b><span class="mut">صفحة من 604</span></div><div><b>${gone}</b><span class="mut">يوم فات</span></div><div><b>${left}</b><span class="mut">يوم باقي</span></div></div>
+  <button class="btn2" data-a="here" style="width:100%;margin-top:12px">روح لمكاني على الطريق</button></div>
+  <div class="road" id="road">${L.map((x,i)=>{const sm=BN[x.t],now=i===L.at,x0=64+(sm?0:1)*Math.round(30*Math.sin(i*1.25));
+    const cls=x.t==="s"?x.done?"ok":x.pc>0||now&&t>=a?"go":"":x.t==="end"||x.t==="goal"?x.done?"ok":"":x.t==="start"?"end":sm?"":x.done?"ok":"";
+    const tx=x.t==="s"&&!x.done&&cls?Math.floor(x.pc*100)+"%":x.t==="s"&&!x.done?L.slice(0,i+1).filter(y=>y.t==="s").length:x.t==="start"||x.t==="end"&&!x.done?`<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position:static;width:22px;height:22px"><path d="M6 20V3M6 4h11l-3 4 3 4H6"/></svg>`:x.done?"":x.t==="goal"?"604":x.t==="final"?"×2":"";
+    return `<button class="st ${sm?"sm":""}" data-day="${x.from||a}" ${now?'id="here" aria-current="step"':""}><span class="nd ${cls} ${sm?"k-"+x.t:""}" data-x="${x0}" style="right:${x0}px;--p:${x.pc*100||0}%${sm?";background:"+{r:"#8E78C9",a:"#8E78C9",z:"#D9825B"}[x.t]:""}">${tx}</span><span>${now?`<span class="here">${t<a?"إنت هنا: فاضل "+days(E.day(a)-E.day(t)):"إنت هنا"}</span><br>`:""}${sm?`<span class="mut"><b>${x.title}</b><br>${span(x)}</span>`:`<b style="font-size:18px">${x.title}</b>${x.sub?`<br><span class="mut">${x.sub}</span>`:""}<br><span class="mut">${span(x)}</span>${x.mark?`<br><span class="kind k-firm">${x.done?"وصلت ":"هنا توصل "}${x.mark}</span>`:""}`}</span></button>`}).join("")}</div>`;
+}
+/* Draws the road through the circles once they have their place on the screen. */
+function drawRoad(){
+  const box=$("road");if(!box)return;
+  const o=box.querySelector(":scope>svg");if(o)o.remove();
+  const w=box.clientWidth,h=box.clientHeight,at=[...box.querySelectorAll(".st")].map(b=>[w-(+b.querySelector(".nd").dataset.x),b.offsetTop+b.offsetHeight/2]);
+  const n=[...box.querySelectorAll(".st")].findIndex(b=>b.id==="here");
+  const path=p=>p.map(([x,y],i)=>{if(!i)return `M${x} ${y}`;const [a,b]=p[i-1],m=(b+y)/2;return `C${a} ${m} ${x} ${m} ${x} ${y}`}).join("");
+  const line=(d,c,wd,ds="")=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${wd}" stroke-linecap="round" ${ds?`stroke-dasharray="${ds}"`:""}/>`;
+  const all=path(at);
+  box.insertAdjacentHTML("afterbegin",`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${line(all,"#D5E3DE",18)}${n>0?line(path(at.slice(0,n+1)),"#7DB8A6",18):""}${line(all,"#fff",2,"8 12")}</svg>`);
+}
+addEventListener("resize",drawRoad);if(document.fonts)document.fonts.ready.then(drawRoad);
 const cfg=()=>draft||S.cfg;
 function vPlan(){
   const c=cfg(),t=today(),end=plan[plan.length-1].d,ln=lastNew(plan);
@@ -243,6 +311,7 @@ let tt;function toast(s){const e=$("toast");e.textContent=s;e.hidden=false;clear
 /* ---------- actions ---------- */
 let newer="",asked=false;
 const ACT={
+  here(){$("here").scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})},
   spread(){commit(S.cfg,"المتأخر اتوزّع على الأيام الجاية")},
   apply(){commit(draft,"الخطة اتعدلت")},
   cancel(){draft=null;keep(draw)},
