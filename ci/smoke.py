@@ -1,5 +1,5 @@
 """Drives the real app on an emulator: add a task in the published version, install the new one over it, expect the task to survive."""
-import datetime, json, re, subprocess, sys, time
+import base64, datetime, json, re, subprocess, sys, time
 
 PKG = "com.tasktracker.app"
 OLD, NEW = sys.argv[1:3]
@@ -14,6 +14,13 @@ def diagnose():
     print("== crashes", adb("logcat", "-d", "-b", "crash")[-5000:])
     log = adb("logcat", "-d").splitlines()
     print("== app", "\n".join([l for l in log if "tasktracker" in l][-60:]))
+
+
+def picture(tag):
+    """Puts a screenshot in the log, to be looked at later."""
+    b = base64.b64encode(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout).decode()
+    for i in range(0, len(b), 8000):
+        print(f"PNG:{tag}:{b[i:i + 8000]}")
 
 
 def dump():
@@ -99,6 +106,71 @@ assert len(grips) == 2, grips
 adb("shell", "input", "swipe", *map(str, ((x1 + x2) // 2, (y1 + y2) // 2, (x1 + x2) // 2, low[3], 1500)))
 find('بقى رقم 2')
 print("dragged into a new order")
+
+# Photos: one from the gallery, one from the camera.
+adb("root")
+adb("wait-for-device")
+time.sleep(3)
+PHOTOS = f"/data/data/{PKG}/files/photos"
+photos = lambda: adb("shell", "ls", PHOTOS).split()
+adb("shell", "mkdir -p /sdcard/Pictures; screencap -p /sdcard/Pictures/test.png")
+adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Pictures/test.png")
+time.sleep(3)
+tap('text="[^"]*SecondTask')
+tap('text="تعديل"')
+
+
+def bottom():
+    for _ in range(3):
+        adb("shell", "input", "swipe", "540", "1500", "540", "500", "200")
+    time.sleep(2)
+
+
+def until(n):
+    for _ in range(15):
+        if len(photos()) == n:
+            return
+        time.sleep(2)
+    picture("fail")
+    print(dump()[-6000:])
+    diagnose()
+    sys.exit(f"photos: {photos()}, expected {n}")
+
+
+bottom()
+tap('text="اختار صور"')
+time.sleep(4)
+picture("picker")
+tap('content-desc="Photo taken|text="test.png"')
+time.sleep(2)
+if re.search('text="(Add|Select)[^"]*"', dump()):
+    tap('text="(Add|Select)[^"]*"')
+until(1)
+bottom()
+tap('text="صوّر"')
+time.sleep(8)
+picture("camera")
+for _ in range(4):  # location and first-run questions
+    m = re.search('text="(NEXT|Next|DENY|Don’t allow|While using the app|GOT IT|OK)"', dump())
+    if not m:
+        break
+    tap(re.escape(m.group(0)))
+adb("shell", "input", "keyevent", "CAMERA")
+time.sleep(5)
+picture("captured")
+tap('content-desc="Done"|resource-id="[^"]*done_button"')
+until(2)
+time.sleep(2)
+bottom()
+picture("form")
+tap('text="حفظ التاسك"')
+time.sleep(2)
+assert "مش على الموبايل ده" not in dump()
+picture("details")
+adb("shell", "am", "force-stop", PKG)
+saved = [t for t in json.loads(adb("shell", "cat", f"/data/data/{PKG}/files/tasks.json"))["tasks"] if t["name"] == "SecondTask"][0]
+assert sorted(p + ".jpg" for p in saved["photos"]) == sorted(photos()), (saved, photos())
+print("photos kept:", len(saved["photos"]))
 
 # Reminders: the day before, then on the day, with the app's process gone.
 adb("root")

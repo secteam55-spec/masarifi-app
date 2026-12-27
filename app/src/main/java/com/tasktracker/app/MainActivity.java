@@ -3,42 +3,56 @@ package com.tasktracker.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.content.ClipData;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class MainActivity extends Activity {
     private static final String RELEASE =
             "https://github.com/secteam55-spec/masarifi-app/releases/download/task-tracker/";
-    private static final int EXPORT = 1, IMPORT = 2;
+    private static final int EXPORT = 1, IMPORT = 2, CAMERA = 4, GALLERY = 5;
+    private static final String PHOTO_HOST = "photos.invalid"; // never reaches the network
+    private static final List<String> ARRIVED = new ArrayList<>();
 
     private WebView web;
     private Store store;
-    private String pendingExport;
+    private Photos photos;
     private volatile String openTask = "";
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         store = new Store(this);
-        if (state != null) pendingExport = state.getString("export");
-        else openTask = taskOf(getIntent());
+        photos = new Photos(this);
+        new Thread(() -> photos.clean(store)).start();
+        if (state == null) openTask = taskOf(getIntent());
         Reminders.run(this);
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.bg));
@@ -49,16 +63,22 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return true; // the app only ever shows its own page
             }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                if (!PHOTO_HOST.equals(r.getUrl().getHost())) return null;
+                try {
+                    return new WebResourceResponse("image/jpeg", null,
+                            new FileInputStream(photos.file(r.getUrl().getLastPathSegment())));
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not found",
+                            Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+                }
+            }
         });
         web.addJavascriptInterface(new Bridge(), "Native");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        out.putString("export", pendingExport);
     }
 
     @Override
@@ -95,26 +115,55 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        Uri uri = res == RESULT_OK && data != null ? data.getData() : null;
-        if (uri == null) return;
-        try {
-            if (req == EXPORT && pendingExport != null) {
-                try (OutputStream o = getContentResolver().openOutputStream(uri, "wt")) {
-                    o.write(pendingExport.getBytes(StandardCharsets.UTF_8));
-                }
-                pendingExport = null;
-                js("onExported", "ok");
-            } else if (req == IMPORT) {
-                try (InputStream in = getContentResolver().openInputStream(uri)) {
-                    js("onImport", readAll(in));
-                }
+        if (res != RESULT_OK) return;
+        Uri uri = data == null ? null : data.getData();
+        if (req == CAMERA) addPhotos(Collections.singletonList(CaptureProvider.URI));
+        else if (req == GALLERY && data != null) {
+            List<Uri> all = new ArrayList<>();
+            ClipData many = data.getClipData();
+            for (int i = 0; many != null && i < many.getItemCount(); i++) all.add(many.getItemAt(i).getUri());
+            if (all.isEmpty() && uri != null) all.add(uri);
+            addPhotos(all);
+        } else if (req == EXPORT && uri != null) new Thread(() -> {
+            String r = "";
+            try (OutputStream o = getContentResolver().openOutputStream(uri, "wt")) {
+                photos.backup(store.load(), o);
+                r = "ok";
+            } catch (Exception ignored) {
             }
-        } catch (Exception e) {
-            js(req == EXPORT ? "onExported" : "onImport", "");
-        }
+            js("onExported", r);
+        }).start();
+        else if (req == IMPORT && uri != null) new Thread(() -> {
+            String r = "";
+            try (InputStream in = new BufferedInputStream(getContentResolver().openInputStream(uri))) {
+                r = photos.restore(in);
+            } catch (Exception ignored) {
+            }
+            js("onImport", r);
+        }).start();
     }
 
-    private static String readAll(InputStream in) throws Exception {
+    /** Ids wait in ARRIVED until the page takes them, as the page may still be loading. */
+    private void addPhotos(List<Uri> uris) {
+        js("photosBusy", "");
+        new Thread(() -> {
+            String r = "";
+            for (Uri u : uris) {
+                try {
+                    String id = photos.add(u);
+                    synchronized (ARRIVED) {
+                        ARRIVED.add(id);
+                    }
+                } catch (Exception | OutOfMemoryError e) {
+                    r = "error";
+                }
+            }
+            CaptureProvider.file(this).delete();
+            js("onPhotos", r);
+        }).start();
+    }
+
+    static String readAll(InputStream in) throws Exception {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
@@ -176,14 +225,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void exportFile(String json, String name) {
-            runOnUiThread(() -> {
-                pendingExport = json;
-                open(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE)
-                        .setType("application/json")
-                        .putExtra(Intent.EXTRA_TITLE, name), EXPORT);
-            });
+        public void exportFile(String name) {
+            runOnUiThread(() -> open(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/zip")
+                    .putExtra(Intent.EXTRA_TITLE, name), EXPORT));
         }
 
         @JavascriptInterface
@@ -191,6 +237,48 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> open(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("*/*"), IMPORT));
+        }
+
+        @JavascriptInterface
+        public void takePhoto() {
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                    .putExtra(MediaStore.EXTRA_OUTPUT, CaptureProvider.URI)
+                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.setClipData(ClipData.newRawUri("", CaptureProvider.URI));
+            runOnUiThread(() -> open(i, CAMERA));
+        }
+
+        @JavascriptInterface
+        public void pickPhotos() {
+            runOnUiThread(() -> open(new Intent(Intent.ACTION_GET_CONTENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("image/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), GALLERY));
+        }
+
+        /** Photos added since the last call, as a JSON list of ids. */
+        @JavascriptInterface
+        public String arrived() {
+            synchronized (ARRIVED) {
+                String s = new JSONArray(ARRIVED).toString();
+                ARRIVED.clear();
+                return s;
+            }
+        }
+
+        /** The open form, kept in case Android closes the app while the camera is in front. */
+        @JavascriptInterface
+        public void setDraft(String json) {
+            ui().edit().putString("draft", json).commit();
+        }
+
+        @JavascriptInterface
+        public String draft() {
+            return ui().getString("draft", "");
+        }
+
+        private SharedPreferences ui() {
+            return getSharedPreferences("ui", MODE_PRIVATE);
         }
 
         /** Calls onUpdate with the newer version's name, "" when up to date, or "error". */

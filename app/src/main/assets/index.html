@@ -91,6 +91,18 @@ input::placeholder{color:var(--mu);opacity:1}
 label,.lab{display:block;font-weight:700;margin:18px 0 6px}
 label small,.lab small{font-weight:400;color:var(--mu)}
 .f{width:100%;height:52px;border:1px solid var(--line);background:var(--sheet);border-radius:6px;padding:0 14px}
+.pics{display:flex;flex-wrap:wrap;gap:10px}
+.pics:not(:empty){margin:0 0 10px}
+.more .pics{margin:10px 0 0}
+.pic{position:relative;width:92px;height:92px;border-radius:6px;overflow:hidden;background:var(--fill);border:1px solid var(--line)}
+.pic>button:first-child{display:block;width:100%;height:100%}
+.pic img{display:block;width:100%;height:100%;object-fit:cover}
+.pic .none{display:grid;place-items:center;height:100%;font-size:13px;line-height:1.4;color:var(--mu);padding:6px;text-align:center}
+.pic .x{position:absolute;top:0;inset-inline-end:0;width:40px;height:40px;background:none}
+.pic .x::before{content:"×";position:absolute;top:4px;inset-inline-end:4px;width:26px;height:26px;border-radius:50%;background:var(--sheet);color:var(--run);font:700 20px/25px Plex,sans-serif;text-align:center;box-shadow:0 0 0 1px var(--line)}
+#view{position:fixed;inset:0;z-index:8;background:#0c2132;touch-action:none;overflow:hidden}
+#big{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;user-select:none}
+#vClose{position:absolute;top:12px;inset-inline-end:12px;min-height:44px;padding:0 18px;border-radius:6px;background:var(--sheet);color:var(--ink);font-weight:700}
 textarea.f{height:auto;min-height:104px;padding:12px 14px;resize:none;field-sizing:content;display:block}
 .f.bad{border:2px solid var(--run)}
 .err{color:var(--run);font-size:14.5px;margin-top:5px}
@@ -158,6 +170,9 @@ textarea.f{height:auto;min-height:104px;padding:12px 14px;resize:none;field-sizi
     <div class="err" id="eHours" hidden>اكتب الساعات والدقايق أرقام، والدقايق أقل من 60</div>
     <label for="note">ملاحظات</label>
     <textarea class="f" id="note" dir="auto" rows="3"></textarea>
+    <span class="lab">صور</span>
+    <div class="pics" id="pics"></div>
+    <div class="btns"><button type="button" class="sec" id="shoot">صوّر</button><button type="button" class="sec" id="pick">اختار صور</button></div>
   </div>
   <div class="bar"><div><button class="main" id="save">حفظ التاسك</button><button class="del" id="del">مسح</button></div></div>
 </section>
@@ -171,22 +186,23 @@ textarea.f{height:auto;min-height:104px;padding:12px 14px;resize:none;field-sizi
       <div class="btns"><button class="main" id="nOn" hidden>شغّل الإشعارات</button><button class="sec" id="nTest">جرّب التذكير</button></div></div>
     <div class="set"><h2>التحديث</h2><p id="verTxt"></p>
       <div class="btns"><button class="sec" id="chk">شوف لو فيه تحديث</button><button class="main" id="dl" hidden>نزّل التحديث</button></div></div>
-    <div class="set"><h2>نسخة احتياطية</h2><p>ملف فيه كل التاسكات. احفظه على Google Drive أو على الموبايل، وهتحتاجه لو غيّرت الموبايل أو مسحت التطبيق.</p>
+    <div class="set"><h2>نسخة احتياطية</h2><p>ملف فيه كل التاسكات وصورها. احفظه على Google Drive أو على الموبايل، وهتحتاجه لو غيّرت الموبايل أو مسحت التطبيق.</p>
       <div class="btns"><button class="sec" id="exp">احفظ نسخة</button><button class="sec" id="imp">رجّع نسخة</button></div></div>
   </div>
 </section>
+<section id="view" hidden><img id="big" alt="الصورة بالحجم الكامل" draggable="false"><button id="vClose">إغلاق</button></section>
 <div id="toast" role="status" hidden><span></span><button hidden>تراجع</button></div>
 
 <script>
 const $=id=>document.getElementById(id);
 const SCHEMA=1;
 // In a plain browser (testing only) the bridge is replaced by localStorage.
-const N=window.Native||{load:()=>localStorage.tt||"",save:s=>{localStorage.tt=s;return true},version:()=>"dev",checkUpdate(){},downloadUpdate(){},exportFile(){},importFile(){},openedTask:()=>"",canNotify:()=>true,askNotify(){},notifySettings(){},testReminder(){}};
+const N=window.Native||{load:()=>localStorage.tt||"",save:s=>{localStorage.tt=s;return true},version:()=>"dev",checkUpdate(){},downloadUpdate(){},exportFile(){},importFile(){},openedTask:()=>"",canNotify:()=>true,askNotify(){},notifySettings(){},testReminder(){},takePhoto(){},pickPhotos(){},arrived:()=>"[]",setDraft(s){localStorage.draft=s},draft:()=>localStorage.draft||""};
 
 /* ---------- data ---------- */
 // Newer app versions upgrade older data here. Unknown fields are always kept.
 function migrate(d){
-  d.tasks=d.tasks.filter(t=>t&&typeof t==="object"&&t.id).map(t=>({...t,name:String(t.name||""),station:String(t.station||""),from:String(t.from||""),note:String(t.note||""),start:day(t.start),end:day(t.end),due:day(t.due),hours:Math.max(0,+t.hours||0),updated:+t.updated||0,timer:+t.timer||0,log:Array.isArray(t.log)?t.log:[]}));
+  d.tasks=d.tasks.filter(t=>t&&typeof t==="object"&&t.id).map(t=>({...t,name:String(t.name||""),station:String(t.station||""),from:String(t.from||""),note:String(t.note||""),start:day(t.start),end:day(t.end),due:day(t.due),hours:Math.max(0,+t.hours||0),updated:+t.updated||0,timer:+t.timer||0,log:Array.isArray(t.log)?t.log:[],photos:Array.isArray(t.photos)?t.photos.filter(p=>/^[a-z0-9-]{8,64}$/.test(p)):[]}));
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.remind||""))d.remind="08:00";
   d.schema=Math.max(SCHEMA,+d.schema||0);
   return d;
@@ -311,7 +327,7 @@ function row(t){
   return `<li class="${r?"run":"ok"}${t.timer?" counting":""}"><button class="line" data-id="${id}" aria-expanded="${on}"><i class="mark" role="img" aria-label="${t.timer?"العداد شغّال":r?"شغّال":"خلص"}">${r?place.get(t.id):""}</i>
 <span class="body"><span class="name">${bdi(t.name)}</span>${under(t)}${dueLine(t)}</span>
 ${tab==="pri"?"":`<span class="hrs" data-live="${id}">${time(worked(t))}</span>`}</button>${tab==="pri"?`<i class="grip" data-grip="${id}" role="img" aria-label="اسحب لتغيير الترتيب"></i>`:""}
-${on?`<div class="more">${t.from?`<p>من <strong>${bdi(t.from)}</strong></p>`:""}<p>${r?"لسه شغّال":"خلص "+(t.start===t.end?"في نفس اليوم":fmt(t.end))}</p>${t.due?`<p>معاد التسليم ${fmt(t.due)}</p>`:""}${worklog(t)}${t.note?`<div class="note" dir="${/[\u0600-\u06ff]/.test(t.note)?"rtl":"auto"}">${esc(t.note)}</div>`:""}
+${on?`<div class="more">${t.from?`<p>من <strong>${bdi(t.from)}</strong></p>`:""}<p>${r?"لسه شغّال":"خلص "+(t.start===t.end?"في نفس اليوم":fmt(t.end))}</p>${t.due?`<p>معاد التسليم ${fmt(t.due)}</p>`:""}${worklog(t)}${t.note?`<div class="note" dir="${/[\u0600-\u06ff]/.test(t.note)?"rtl":"auto"}">${esc(t.note)}</div>`:""}${(t.photos||[]).length?`<div class="pics">${strip(t.photos)}</div>`:""}
 <div class="quick">${r?`<button class="fin wide" data-tick="${id}">${t.timer?"إيقاف العد":"ابدأ العد"}</button><button data-fin="${id}">خلصت النهارده</button><button data-plus="${id}">زوّد ساعة</button>`:""}${r&&place.get(t.id)>1?`<button data-top="${id}">خليه الأول</button>`:""}<button data-edit="${id}">تعديل</button></div></div>`:""}</li>`;
 }
 // What the timer measured, added up per day.
@@ -344,6 +360,7 @@ const patch=(id,p)=>commit(db.tasks.map(t=>t.id===id?{...t,...p,updated:Date.now
 const putBack=old=>()=>commit(db.tasks.some(t=>t.id===old.id)?db.tasks.map(t=>t.id===old.id?old:t):[...db.tasks,old]);
 $("list").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.pic)return view(b.dataset.pic);
   const id=b.dataset.id||b.dataset.plus||b.dataset.fin||b.dataset.edit||b.dataset.tick||b.dataset.top,t=db.tasks.find(x=>x.id===id);if(!t)return;
   if(b.dataset.id){shown=shown===id?"":id;render()}
   else if(b.dataset.edit)openForm(t);
@@ -390,6 +407,56 @@ $("group").onclick=()=>{
   const old=db.tasks;if(commit(old.map(t=>({...t,rank:null}))))toast("التاسكات اترتبت بمعاد التسليم",()=>commit(old));
 };
 
+/* ---------- photos ---------- */
+const PHOTO="https://photos.invalid/";   // answered by the app from its own files
+const strip=(ids,edit)=>ids.map((p,i)=>`<div class="pic"><button type="button" data-pic="${p}"><img src="${PHOTO+p}" alt="صورة ${i+1}" onerror="this.outerHTML='<span class=none>الصورة مش على الموبايل ده</span>'"></button>${edit?`<button type="button" class="x" data-x="${p}" aria-label="شيل صورة ${i+1}"></button>`:""}</div>`).join("");
+let pics=[],picsBefore="";
+function showPics(){$("pics").innerHTML=strip(pics,true)}
+$("pics").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.x){pics=pics.filter(p=>p!==b.dataset.x);showPics()}else view(b.dataset.pic);
+};
+// Android may close the app while the camera is open, so the form is put aside first.
+const stash=()=>N.setDraft(JSON.stringify({id:editing?editing.id:"",v:F.map(k=>$(k).value),pics}));
+$("shoot").onclick=()=>{stash();N.takePhoto()};
+$("pick").onclick=()=>{stash();N.pickPhotos()};
+function photosBusy(){$("save").disabled=true;$("save").textContent="الصور بتتضاف…"}
+function onPhotos(r){
+  $("save").disabled=false;$("save").textContent="حفظ التاسك";
+  const got=JSON.parse(N.arrived());
+  if(!$("form").hidden&&got.length){pics=[...pics,...got];showPics();$("pics").scrollIntoView({block:"center"})}
+  if(r)toast("فيه صورة ما اتضافتش. جرّب تاني أو اختار صورة غيرها.");
+}
+function restoreDraft(){
+  let d;try{d=JSON.parse(N.draft())}catch(e){return}
+  const t=d.id?db.tasks.find(x=>x.id===d.id):null;
+  if(d.id&&!t||!Array.isArray(d.v)||d.v.length!==F.length)return N.setDraft("");
+  openForm(t);F.forEach((k,i)=>$(k).value=d.v[i]);pics=d.pics||[];showPics();ends();onPhotos("");
+}
+/* Full-screen photo: pinch or double-tap to zoom, one finger to move. */
+let z={s:1,x:0,y:0},touch=new Map(),lastTap=0;
+function view(id){$("toast").hidden=true;z={s:1,x:0,y:0};touch.clear();aim();$("big").src=PHOTO+id;$("view").hidden=false}
+function aim(){
+  const w=innerWidth,h=innerHeight;
+  z.s=Math.min(8,Math.max(1,z.s));z.x=Math.min(0,Math.max(w-w*z.s,z.x));z.y=Math.min(0,Math.max(h-h*z.s,z.y));
+  $("big").style.transform=`translate(${z.x}px,${z.y}px) scale(${z.s})`;
+}
+function zoom(k,x,y){const s=Math.min(8,Math.max(1,z.s*k)),r=s/z.s;z={s,x:x-(x-z.x)*r,y:y-(y-z.y)*r};aim()}
+$("vClose").onclick=()=>{$("view").hidden=true;$("big").removeAttribute("src")};
+$("big").onerror=()=>{if(!$("view").hidden){$("view").hidden=true;toast("الصورة مش على الموبايل ده")}};
+$("big").onpointerdown=e=>{
+  e.preventDefault();$("big").setPointerCapture(e.pointerId);touch.set(e.pointerId,[e.clientX,e.clientY]);
+  if(touch.size===1){if(e.timeStamp-lastTap<300){zoom(z.s>1?1/z.s:3,e.clientX,e.clientY);lastTap=0}else lastTap=e.timeStamp}else lastTap=0;
+};
+$("big").onpointermove=e=>{
+  const a=touch.get(e.pointerId);if(!a)return;
+  const b=[...touch].find(([i])=>i!==e.pointerId),n=[e.clientX,e.clientY];
+  if(b){const o=b[1],dist=p=>Math.hypot(p[0]-o[0],p[1]-o[1])||1;z.x+=(n[0]-a[0])/2;z.y+=(n[1]-a[1])/2;zoom(dist(n)/dist(a),(n[0]+o[0])/2,(n[1]+o[1])/2)}
+  else{z.x+=n[0]-a[0];z.y+=n[1]-a[1];aim()}
+  touch.set(e.pointerId,n);
+};
+$("big").onpointerup=$("big").onpointercancel=e=>touch.delete(e.pointerId);
+
 /* ---------- form ---------- */
 let editing=null,before="";
 const F=["name","station","from","start","due","end","note","hours","mins"];
@@ -401,6 +468,7 @@ function openForm(t){
   F.forEach(k=>$(k).value=v[k]||"");$("cHint").hidden=!(t&&t.timer);
   $("dHint").textContent="هيفكرك قبل معاد التسليم بيوم، ويومها، الساعة "+clockTime(db.remind)+".";
   $("del").hidden=!t;errors();ends();suggest("station");suggest("from");
+  pics=t?[...(t.photos||[])]:[];picsBefore=pics.join();showPics();
   before=snap();$("form").hidden=false;$("form").scrollTop=0;$("toast").hidden=true;
 }
 function errors(name,date,hours){
@@ -424,14 +492,15 @@ $("save").onclick=()=>{
   const eN=!v.name,eD=v.end&&v.start&&v.end<v.start?"تاريخ الانتهاء قبل تاريخ البدء":v.due&&v.start&&v.due<v.start?"معاد التسليم قبل تاريخ البدء":"",eH=(h!==""&&!/^(\d+\.?\d*|\.\d+)$/.test(h))||(m!==""&&!/^[0-5]?\d$/.test(m));
   errors(eN,eD,eH);
   if(eN||eD||eH){$(eN?"name":eD?"end":"hours").scrollIntoView({block:"center"});return}
-  const {mins,...p}=v;p.hours=(+h||0)+(+m||0)/60;
+  const {mins,...p}=v;p.photos=pics;p.hours=(+h||0)+(+m||0)/60;
   // Untouched hours keep their exact seconds; an end date also stops the timer.
   if(editing&&JSON.stringify([$("hours").value,$("mins").value])===JSON.stringify(JSON.parse(before).slice(-2)))p.hours=editing.hours;
   const ok=editing?commit(db.tasks.map(t=>{if(t.id!==editing.id)return t;const n={...t,...p,updated:Date.now()};return n.end?stopped(n):n})):commit([...db.tasks,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...p,created:Date.now(),updated:Date.now(),timer:0,log:[]}]);
-  if(ok){$("form").hidden=true;toast("التاسك اتحفظ");if(p.due&&!p.end&&!N.canNotify())N.askNotify()}
+  if(ok){hideForm();toast("التاسك اتحفظ");if(p.due&&!p.end&&!N.canNotify())N.askNotify()}
 };
-$("del").onclick=()=>{const t=editing;if(commit(db.tasks.filter(x=>x.id!==t.id))){$("form").hidden=true;toast("التاسك اتمسح",putBack(t))}};
-function closeForm(){if(snap()!==before&&!confirm("تقفل من غير ما تحفظ؟"))return;$("form").hidden=true}
+$("del").onclick=()=>{const t=editing;if(commit(db.tasks.filter(x=>x.id!==t.id))){hideForm();toast("التاسك اتمسح",putBack(t))}};
+const hideForm=()=>{$("form").hidden=true;N.setDraft("")};
+function closeForm(){if((snap()!==before||pics.join()!==picsBefore)&&!confirm("تقفل من غير ما تحفظ؟"))return;hideForm()}
 $("fClose").onclick=closeForm;
 $("add").onclick=()=>openForm();
 
@@ -459,7 +528,7 @@ $("sClose").onclick=()=>{$("settings").hidden=true};
 $("verTxt").textContent="النسخة اللي عندك "+N.version()+". التحديث بينزل فوقها والتاسكات بتفضل زي ما هي.";
 $("chk").onclick=()=>{asked=true;$("chk").textContent="بيدوّر…";N.checkUpdate()};
 $("dl").onclick=$("update").onclick=()=>N.downloadUpdate();
-$("exp").onclick=()=>{if(!db.tasks.length)return toast("مفيش تاسكات تتحفظ لسه");N.exportFile(JSON.stringify(db,null,1),"TaskTracker-"+today()+".json")};
+$("exp").onclick=()=>{if(!db.tasks.length)return toast("مفيش تاسكات تتحفظ لسه");N.exportFile("TaskTracker-"+today()+".zip")};
 $("imp").onclick=()=>N.importFile();
 function onUpdate(v){
   $("chk").textContent="شوف لو فيه تحديث";
@@ -479,6 +548,7 @@ function onImport(s){
   if(commit([...m.values()]))toast("رجع من النسخة "+n+" تاسك",()=>commit(old));
 }
 function onBack(){
+  if(!$("view").hidden){$("vClose").onclick();return true}
   if(!$("form").hidden){closeForm();return true}
   if(!$("settings").hidden){$("settings").hidden=true;return true}
   if($("q").value||tab!=="all"){$("q").value="";tab="all";render();return true}
@@ -486,6 +556,7 @@ function onBack(){
 }
 render();
 showTask(N.openedTask());
+restoreDraft();
 N.checkUpdate();
 </script>
 </body>

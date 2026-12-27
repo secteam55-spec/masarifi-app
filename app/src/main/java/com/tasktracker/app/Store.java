@@ -36,6 +36,14 @@ final class Store {
         return valid(p) ? p : "";
     }
 
+    /** Every saved version as one text, to see what is still mentioned; null when the tasks can't be read. */
+    String allText() {
+        synchronized (Store.class) {
+            String s = read(main);
+            return valid(s) ? s + read(prev) + read(new AtomicFile(new File(dir, "tasks.damaged.json"))) : null;
+        }
+    }
+
     boolean save(String json) {
         synchronized (Store.class) {
             return saveLocked(json);

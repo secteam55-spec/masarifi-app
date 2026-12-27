@@ -5,7 +5,7 @@ android {
     compileSdk 34
     defaultConfig {
         applicationId 'com.tasktracker.app'   // never change: Android keeps the data per id
-        minSdk 26
+        minSdk 28
         targetSdk 34
         versionCode build
         versionName "1.${build}"
