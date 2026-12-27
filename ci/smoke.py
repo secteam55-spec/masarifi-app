@@ -3,6 +3,7 @@ import datetime, json, re, subprocess, sys, time
 
 PKG = "com.hifz.app"
 OLD, NEW = sys.argv[1:3]
+FIRST = 'text="[^"]*(الناس، الفلق|الفاتحة 1 - 7)'
 FILE = f"/data/data/{PKG}/files/hifz.json"
 
 
@@ -51,37 +52,47 @@ def data():
 adb("root")
 adb("wait-for-device")
 time.sleep(3)
+def start_today(remind=None):
+    """Moves the plan's first day to today, with nothing ticked."""
+    adb("shell", "am", "force-stop", PKG)
+    db = data()
+    db["cfg"]["start"] = db["anchor"] = adb("shell", "date", "+%Y-%m-%d").strip()
+    db["ticks"] = {}
+    if remind:
+        db["remind"] = {"on": True, "time": remind}
+    json.dump(db, open("db.json", "w"))
+    adb("push", "db.json", "/data/local/tmp/db.json")
+    adb("shell", "cp", "/data/local/tmp/db.json", FILE)
+
+
+print(adb("install", NEW))
+launch()
+find(FIRST)
+tap('text="الخطة"')
+find('text="[^"]*من 16 يناير 2027 إلى 9 مايو 2030')
+print("plan is the agreed one")
+
+print(adb("uninstall", PKG))
 print(adb("install", OLD))
 launch()
-find('text="الفاتحة 1 - 7"')
+find(FIRST)
+start_today()
+launch()
 tap('text="تم الحفظ"|content-desc="تم الحفظ"')
-assert data()["ticks"], data()["ticks"]
+assert data()["ticks"], data()
 adb("shell", "am", "force-stop", PKG)
 out = adb("install", "-r", NEW)
 print(out)
 assert "Success" in out
 launch()
-find('text="1 من 604 صفحة"')
+find(r'text="(?!0 )[\d.]+ من 604 صفحة"')
 print("progress survived the update")
 
-tap('text="الخطة"')
-find('text="[^"]*من 16 يناير 2027 إلى 9 مايو 2030')
-print("plan is the agreed one")
-
 adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
-adb("shell", "am", "force-stop", PKG)
 now = datetime.datetime.strptime(adb("shell", "date", "+%Y-%m-%dT%H:%M:%S").strip(), "%Y-%m-%dT%H:%M:%S")
-at = now + datetime.timedelta(seconds=100)
-db = data()
-db["remind"] = {"on": True, "time": at.strftime("%H:%M")}
-# Start the plan today so that today has a portion.
-db["cfg"]["start"] = db["anchor"] = at.date().isoformat()
-db["ticks"] = {}
-json.dump(db, open("db.json", "w"))
-adb("push", "db.json", "/data/local/tmp/db.json")
-adb("shell", "cp", "/data/local/tmp/db.json", FILE)
+start_today((now + datetime.timedelta(seconds=110)).strftime("%H:%M"))
 launch()
-find('text="الفاتحة 1 - 7"')
+find('text="[^"]*من 604 صفحة"')
 adb("shell", "input", "keyevent", "HOME")
 time.sleep(2)
 adb("shell", "am", "kill", PKG)

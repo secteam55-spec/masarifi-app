@@ -1,40 +1,65 @@
 /* The planner: turns settings + what is already memorized into one row per day.
-   No DOM here, so ci/engine.test.js can run it in node. Dates are "YYYY-MM-DD" strings. */
+   No DOM here, so ci/engine.test.js can run it in node. Dates are "YYYY-MM-DD" strings.
+
+   The mushaf is cut into "atoms": DATA.atoms[i] = [surah, from ayah, to ayah, page, size in
+   thousandths of a page, half?]. An atom never crosses a surah or a page, and is at most about
+   half a page, so a surah is always memorized from its first ayah on, whatever the order. */
 const Engine=(D=>{
   const NEW="new",CATCH="catch",RECITE="recite",FIRM="firm",RAM="r",ADHA="a",FREE="z",FINAL="final";
   const day=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8))/864e5;
   const str=n=>new Date(n*864e5).toISOString().slice(0,10);
   const wd=n=>(n+4)%7; // 0 = Sunday
-  // Order of memorizing: Fatiha, juz 30, 29, 28, then from Baqarah on.
-  const ORDER=[1];
-  for(const [a,b] of [[582,604],[562,581],[542,561],[2,541]])for(let p=a;p<=b;p++)ORDER.push(p);
+  const A=D.atoms,W=i=>A[i][4]/1000,total=ids=>ids.reduce((t,i)=>t+W(i),0);
+  const bySurah=Array.from({length:115},()=>[]),byPage=Array.from({length:605},()=>[]);
+  A.forEach((a,i)=>{bySurah[a[0]].push(i);byPage[a[3]].push(i)});
+  const seq=(a,b)=>Array.from({length:Math.abs(b-a)+1},(_,i)=>a<b?a+i:a-i);
+  const ORDERS={rev:seq(114,1),mix:[1,...seq(78,114),...seq(67,77),...seq(58,66),...seq(2,57)]};
+  const order=k=>(ORDERS[k]||ORDERS.rev).flatMap(s=>bySurah[s]);
   const juzOf=p=>{let j=0;while(j<30&&D.juz[j]<=p)j++;return j};
   const juzPages=j=>{const e=j<30?D.juz[j]:605,o=[];for(let p=D.juz[j-1];p<e;p++)o.push(p);return o};
-  const defaults=()=>({start:"2027-01-16",pace:1,days:[6,0,1,2,3],near:10,far:20,firm:true,pre:[],
+  const juzAtoms=j=>juzPages(j).flatMap(p=>byPage[p]);
+  const defaults=()=>({start:"2027-01-16",order:"rev",pace:1,days:[6,0,1,2,3],near:10,far:20,firm:true,pre:[],
     breaks:D.breaks.map(([t,from,to],i)=>({id:"b"+i,t,from,to}))});
+  const pagesOf=ids=>[...new Set(ids.map(i=>A[i][3]))].sort((a,b)=>a-b);
+  const review=ids=>{const s=ids.map(i=>A[i][0]);return {p:pagesOf(ids),s:[Math.min(...s),Math.max(...s)]}};
 
-  /* base: pages already memorized, oldest first. half: pages whose first half is done.
-     carry: where the review cycle stood, so changing the plan does not restart it. */
-  function generate(cfg,anchor,base=[],half=[],carry={}){
-    const done=base.slice(),known=new Set(done),queue=[];
-    for(const p of ORDER){
-      if(known.has(p))continue;
-      if(half.includes(p))queue.push([p,2]);
-      else if(cfg.pace<1)queue.push([p,1],[p,2]);
-      else queue.push([p,0]);
+  /* One day's new portion: whole page-pieces of a surah where the pace allows it, joined with
+     what follows while the day stays about the chosen size. */
+  function portions(left,pace){
+    const items=[];
+    for(const i of left){
+      const l=items[items.length-1],p=l&&A[l[0]];
+      if(pace>=1&&l&&p[0]===A[i][0]&&p[3]===A[i][3])l.push(i);else items.push([i]);
     }
+    const out=[];let cur=[],w=0;
+    for(const it of items){
+      const x=total(it);
+      if(cur.length&&(w>=pace*.9||w+x>pace*1.4)){out.push(cur);cur=[];w=0}
+      cur=cur.concat(it);w+=x;
+    }
+    if(cur.length)out.push(cur);
+    return out;
+  }
+
+  /* base: atoms already memorized, oldest first.
+     carry: where the review cycle stood, so changing the plan does not restart it. */
+  function generate(cfg,anchor,base=[],carry={}){
+    const done=base.slice(),known=new Set(done);
+    const queue=portions(order(cfg.order).filter(i=>!known.has(i)),cfg.pace);
     const B=cfg.breaks.map(b=>[b.t,day(b.from),day(b.to)]),on=(t,n)=>B.some(b=>b[0]===t&&b[1]<=n&&n<=b[2]);
-    const perDay=Math.max(1,cfg.pace),week=Math.max(1,Math.ceil(cfg.pace*cfg.days.length));
-    let since=carry.since||0,firm=carry.firm||0,fin=carry.fin||0,i=0,n=day(anchor);
-    let fp=carry.far?Math.max(0,done.slice(0,Math.max(0,done.length-cfg.near)).indexOf(carry.far)):0;
+    // Index where the last `pages` pages' worth of memorized atoms begins.
+    const tail=pages=>{let i=done.length,w=0;while(i>0&&w+W(done[i-1])<=pages+.4)w+=W(done[--i]);return i};
+    let since=carry.since||0,firm=carry.firm||0,fin=carry.fin||0,i=0,n=day(anchor),farW=0,cut=0;
+    const settle=()=>{const c=tail(cfg.near);while(cut<c)farW+=W(done[cut++])};
+    settle();
+    let fp=carry.far===undefined?0:Math.max(0,done.slice(0,cut).indexOf(carry.far));
     const rows=[];
     while(rows.length<9000){
       const w=wd(n),adha=on(ADHA,n);
-      const pool0=done.slice(0,Math.max(0,done.length-cfg.near));
-      const row={d:str(n),k:"",n:[],r:[],f:[],z:{since,firm,fin,far:pool0[fp>=pool0.length?0:fp]}};
+      const row={d:str(n),k:"",n:[],r:null,f:null,z:{since,firm,fin,far:done[fp>=cut?0:fp]}};
       if(i>=queue.length&&!adha){
         if(fin>=60)break;
-        row.k=FINAL;row.f=juzPages(fin%30+1);fin++;
+        row.k=FINAL;row.f={p:juzPages(fin%30+1),s:null};fin++;
         rows.push(row);n++;continue;
       }
       if(on(RAM,n)){row.k=RAM;since=0;firm=0}
@@ -46,38 +71,38 @@ const Engine=(D=>{
         else if(cfg.days.includes(w))row.k=NEW;
         else row.k=w===5?RECITE:CATCH;
       }
-      const last=done.slice(-cfg.near),pool=pool0;
-      if(row.k===RECITE)row.r=done.slice(-week);
+      if(row.k===RECITE){const s=done.slice(tail(cfg.pace*cfg.days.length));if(s.length)row.r=review(s)}
       else{
-        row.r=last;
-        if(row.k!==ADHA&&pool.length){
-          const k=Math.min(cfg.far,Math.ceil(pool.length/6));
-          if(fp>=pool.length)fp=0;
-          row.f=pool.slice(fp,fp+k);fp+=k;
+        const s=done.slice(cut);if(s.length)row.r=review(s);
+        if(row.k!==ADHA&&cut){
+          const goal=Math.min(cfg.far,farW/6),take=[];let t=0;
+          if(fp>=cut)fp=0;
+          while(fp<cut&&t<goal){t+=W(done[fp]);take.push(done[fp++])}
+          row.f=review(take);
         }
       }
-      if(row.k===NEW)for(let c=0;c<perDay&&i<queue.length;c++){
-        const u=queue[i++];row.n.push(u);
-        if(u[1]!==1)done.push(u[0]);
-        since+=u[1]?.5:1;
-      }
+      if(row.k===NEW){row.n=queue[i++];done.push(...row.n);since+=total(row.n);settle()}
       rows.push(row);n++;
     }
     return rows;
   }
 
   const name=s=>D.surahs[s-1][0];
-  function ayat(p){
-    const [a,b,c,d]=D.pages[p-1];
-    if(a===c)return `${name(a)} ${b} - ${d}`;
-    if(b===1&&d===D.surahs[c-1][1])return c-a>1?`${name(a)} إلى ${name(c)} (كاملة)`:`${name(a)} و${name(c)} (كاملتان)`;
-    return `${name(a)} ${b} إلى ${name(c)} ${d}`;
+  /* "النازعات 1 - 15، ..." for a list of atoms, in the order given. */
+  function label(ids){
+    const o=[];
+    for(const i of ids){
+      const [s,a,b,,,h]=A[i],l=o[o.length-1];
+      if(l&&l[0]===s&&(l[2]===a-1||l[2]===b)){l[2]=b;l[3]=l[3]&&h&&l[1]===b?0:l[3]}else o.push([s,a,b,h||0]);
+    }
+    return o.map(([s,a,b,h])=>a===1&&b===D.surahs[s-1][1]?name(s)+(o.length>1?"":" كاملة"):name(s)+" "+(a===b?a:a+" - "+b)+(h?h===1?" (نصها الأول)":" (نصها التاني)":"")).join("، ");
   }
   function range(ps){
     const o=[];
     for(const p of ps){const l=o[o.length-1];if(l&&p===l[1]+1)l[1]=p;else o.push([p,p])}
     return o.map(([a,b])=>a===b?""+a:a+"-"+b).join(" ، ");
   }
-  return {NEW,CATCH,RECITE,FIRM,RAM,ADHA,FREE,FINAL,ORDER,day,str,wd,juzOf,juzPages,defaults,generate,ayat,range};
+  const surahs=r=>!r.s?"":r.s[0]===r.s[1]?name(r.s[0]):name(r.s[1])+" إلى "+name(r.s[0]);
+  return {NEW,CATCH,RECITE,FIRM,RAM,ADHA,FREE,FINAL,ORDERS,A,total,byPage,bySurah,order,portions,day,str,wd,juzOf,juzPages,juzAtoms,pagesOf,defaults,generate,label,range,surahs};
 })(typeof DATA!=="undefined"?DATA:require("./data.js"));
 if(typeof module!=="undefined")module.exports=Engine;

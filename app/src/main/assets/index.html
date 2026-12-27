@@ -51,7 +51,7 @@ nav button{flex:1;padding:10px 2px 8px;color:var(--mut);font-size:15px}nav butto
 <main id="m"></main>
 <div class="apply" id="ap" hidden></div>
 <nav id="nav"></nav><div class="toast" id="toast" role="status" hidden></div>
-<script src="data.js"></script><script src="engine.js"></script><script src="videos.js"></script>
+<script src="data.js"></script><script src="engine.js"></script><script src="legacy.js"></script><script src="videos.js"></script>
 <script>
 const $=i=>document.getElementById(i),E=Engine;
 const N=window.Native||{load:()=>localStorage.hifz||"",save:s=>{localStorage.hifz=s;return true},version:()=>"dev",checkUpdate(){},downloadUpdate(){},exportFile(){},importFile(){},canNotify:()=>true,askNotify(){},notifySettings(){},openUrl:u=>window.open(u)};
@@ -65,19 +65,34 @@ const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 const fmt=(s,y=1)=>+s.slice(8)+" "+MON[+s.slice(5,7)-1]+(y?" "+s.slice(0,4):"");
 const add=(s,n)=>E.str(E.day(s)+n);
 const days=n=>n===1?"يوم واحد":n===2?"يومين":n<=10?n+" أيام":n+" يوم";
-const pagesTxt=n=>n===1?"صفحة واحدة":n===2?"صفحتين":n<=10?n+" صفحات":n+" صفحة";
 
 /* ---------- state ---------- */
 function migrate(s){ // newer versions upgrade older data here
   if(!s||!s.cfg)return null;
-  s.ticks=s.ticks||{};s.notes=s.notes||{};s.past=s.past||[];s.base=s.base||[];s.half=s.half||[];s.carry=s.carry||{};
-  s.remind=s.remind||{on:false,time:"07:00"};return s;
+  s.ticks=s.ticks||{};s.notes=s.notes||{};s.past=s.past||[];s.base=s.base||[];s.carry=s.carry||{};
+  s.remind=s.remind||{on:false,time:"07:00"};
+  if(s.v!==2)fromV1(s);
+  return s;
 }
-const fresh=()=>{const cfg=E.defaults();return migrate({v:1,cfg,anchor:cfg.start})};
+/* Version 1 counted whole pages and began at juz 30, 29, 28 and then Baqarah. Keep what was
+   memorized, the days behind, the settings and the notes; plan the rest from the last surah up. */
+function fromV1(s){
+  const t=today(),rows=s.past.concat(Legacy.generate(s.cfg,s.anchor,s.base,s.half||[],s.carry));
+  const begun=rows[0].d<=t,known=[],set=new Set(),put=i=>{if(!set.has(i)){set.add(i);known.push(i)}};
+  const half=(p,h)=>{const o=[];let w=0;for(const i of E.byPage[p]){((h===1)===(w<.45))&&o.push(i);w+=E.total([i])}return o};
+  const at=([p,h])=>h?half(p,h):E.byPage[p];
+  s.base.forEach(p=>E.byPage[p].forEach(put));(s.half||[]).forEach(p=>half(p,1).forEach(put));
+  if(begun)for(const r of rows)if(r.n.length&&s.ticks[r.d]&&s.ticks[r.d].n)r.n.flatMap(at).forEach(put);
+  const a=!begun?s.anchor:s.ticks[t]&&s.ticks[t].n?add(t,1):t,rev=l=>l.length?{p:[...l].sort((x,y)=>x-y),s:null}:null;
+  s.past=begun?rows.filter(r=>r.d<a).map(r=>({d:r.d,k:r.k,n:r.n.flatMap(at),r:rev(r.r),f:rev(r.f)})):[];
+  for(const d in s.ticks)if(!begun||d>=a)delete s.ticks[d];
+  s.base=known;s.anchor=a;s.carry={};s.cfg.order="rev";s.v=2;delete s.half;delete s.undo;delete s.agenda;
+}
+const fresh=()=>{const cfg=E.defaults();return migrate({v:2,cfg,anchor:cfg.start})};
 let S=migrate((()=>{try{return JSON.parse(N.load())}catch(e){return null}})())||fresh();
 let plan,idx,tab="today",cur=null,month=null,draft=null,adding=false,editing="";
 function build(){
-  plan=S.past.concat(E.generate(S.cfg,S.anchor,S.base,S.half,S.carry));
+  plan=S.past.concat(E.generate(S.cfg,S.anchor,S.base,S.carry));
   idx=new Map(plan.map((r,i)=>[r.d,i]));
 }
 function save(){
@@ -88,20 +103,19 @@ function save(){
 }
 function agenda(r){
   const l=[];
-  if(r.n.length)l.push("حفظ: "+r.n.map(u=>"ص "+u[0]+" ("+E.ayat(u[0])+")").join("، "));else l.push(KIND[r.k]);
-  if(r.r.length)l.push("القريب: ص "+E.range(r.r));
-  if(r.f.length)l.push("البعيد: ص "+E.range(r.f));
+  if(r.n.length)l.push("حفظ: "+E.label(r.n)+" (ص "+E.range(E.pagesOf(r.n))+")");else l.push(KIND[r.k]);
+  if(r.r)l.push("القريب: ص "+E.range(r.r.p));
+  if(r.f)l.push("البعيد: ص "+E.range(r.f.p));
   return l.join("\n");
 }
-const parts=r=>[r.n.length&&"n",r.r.length&&"r",r.f.length&&"f"].filter(Boolean);
+const parts=r=>[r.n.length&&"n",r.r&&"r",r.f&&"f"].filter(Boolean);
 const tick=(d,p)=>!!(S.ticks[d]&&S.ticks[d][p]);
 const state=r=>{const p=parts(r),k=p.filter(x=>tick(r.d,x)).length;return !p.length?"":k===p.length?"on":k?"half":""};
-/* Everything memorized so far, in the order it happened, and pages stopped halfway. */
+/* Every piece memorized so far, in the order it happened. */
 function known(){
-  const out=[],set=new Set(),half=new Set(S.half),put=p=>{if(!set.has(p)){set.add(p);out.push(p)}half.delete(p)};
-  S.base.forEach(put);
-  for(const r of plan)if(r.n.length&&tick(r.d,"n"))for(const [p,h] of r.n)h===1?set.has(p)||half.add(p):put(p);
-  return {pages:out,half:[...half]};
+  const set=new Set(S.base);
+  for(const r of plan)if(r.n.length&&tick(r.d,"n"))r.n.forEach(i=>set.add(i));
+  return [...set];
 }
 const lateRows=()=>{const t=today();return plan.filter(r=>r.d<t&&r.d>=S.anchor&&r.n.length&&!tick(r.d,"n"))};
 const lastNew=p=>{let d="";for(const r of p)if(r.n.length)d=r.d;return d};
@@ -110,16 +124,16 @@ const lastNew=p=>{let d="";for(const r of p)if(r.n.length)d=r.d;return d};
 function replanned(cfg){
   const k=known(),t=today(),r=plan[idx.get(t)];
   let a=r&&tick(t,"n")?add(t,1):t;
-  const begun=S.past.length||plan.some(x=>x.d<t)||k.pages.length>S.base.length;
+  const begun=S.past.length||plan.some(x=>x.d<t)||k.length>S.base.length;
   if(cfg.start>a&&!begun)a=cfg.start;
   else if(S.anchor>a&&begun)a=S.anchor;
-  const pre=new Set(cfg.pre.flatMap(E.juzPages)),old=new Set((S.cfg.pre||[]).flatMap(E.juzPages));
-  const done=new Set(plan.filter(x=>tick(x.d,"n")).flatMap(x=>x.n.filter(u=>u[1]!==1).map(u=>u[0])));
-  const mine=k.pages.filter(p=>!old.has(p)||done.has(p)||pre.has(p)),have=new Set(mine);
-  const base=E.ORDER.filter(p=>pre.has(p)&&!have.has(p)).concat(mine);
+  const pre=new Set(cfg.pre.flatMap(E.juzAtoms)),old=new Set((S.cfg.pre||[]).flatMap(E.juzAtoms));
+  const done=new Set(plan.filter(x=>tick(x.d,"n")).flatMap(x=>x.n));
+  const mine=k.filter(i=>!old.has(i)||done.has(i)||pre.has(i)),have=new Set(mine);
+  const base=E.order(cfg.order).filter(i=>pre.has(i)&&!have.has(i)).concat(mine);
   const past=plan.filter(x=>x.d<a).map(({z,...x})=>x);
   const at=plan[idx.get(a)];
-  const n={...S,cfg,anchor:a,base,half:k.half,past,carry:begun&&at&&at.z||{}};
+  const n={...S,cfg,anchor:a,base,past,carry:begun&&at&&at.z||{}};
   n.ticks={};for(const d in S.ticks)if(d<a)n.ticks[d]=S.ticks[d];
   return n;
 }
@@ -139,26 +153,29 @@ function draw(){
 function vToday(){
   const t=today(),first=plan[0].d,last=plan[plan.length-1].d;
   if(!cur||!idx.has(cur))cur=t<first?first:t>last?last:t;
-  const r=plan[idx.get(cur)],i=idx.get(cur),k=known().pages.length,late=lateRows();
-  const box=(p,title,ps,extra="")=>ps.length?`<div class="row" style="padding:6px 0"><button class="chk" role="checkbox" aria-checked="${tick(r.d,p)}" aria-label="${title}" data-tick="${p}"><i></i></button><div class="sp"><b>${title}</b><p>ص ${E.range(ps)}</p>${extra}</div></div>`:"";
+  const r=plan[idx.get(cur)],i=idx.get(cur),k=E.total(known()),late=lateRows();
+  const box=(p,title,v)=>v?`<div class="row" style="padding:6px 0"><button class="chk" role="checkbox" aria-checked="${tick(r.d,p)}" aria-label="${title}" data-tick="${p}"><i></i></button><div class="sp"><b>${title}</b><p>ص ${E.range(v.p)}</p>${E.surahs(v)?`<p class="mut">${E.surahs(v)}</p>`:""}</div></div>`:"";
   let h=`<div class="row"><button class="btn2" data-go="-1" aria-label="اليوم السابق" ${i?"":"disabled style='opacity:.4'"}>السابق</button><div class="sp" style="text-align:center"><h1>${WD[E.wd(E.day(r.d))]}</h1><p class="mut">${fmt(r.d)}${r.d===t?" (النهارده)":""}</p></div><button class="btn2" data-go="1" aria-label="اليوم التالي" ${i<plan.length-1?"":"disabled style='opacity:.4'"}>التالي</button></div>`;
   if(cur!==t&&idx.has(t))h+=`<p style="text-align:center"><button data-day="${t}" style="color:var(--main);font-weight:700">ارجع للنهارده</button></p>`;
   if(newer)h+=`<div class="card row"><p class="sp">فيه نسخة جديدة من التطبيق (${esc(newer)})</p><button class="btn" data-a="update">نزّلها</button></div>`;
   if(t<first)h+=`<div class="card"><b>الخطة تبدأ بعد ${days(E.day(first)-E.day(t))}</b><p class="mut">ده ورد أول يوم. تقدر تغيّر البداية من صفحة الخطة.</p></div>`;
-  if(late.length&&r.d===t)h+=`<div class="card warn"><b>متأخر عليك ${pagesTxt(new Set(late.flatMap(x=>x.n.map(u=>u[0]))).size)}</b>
-    ${late.slice(0,5).map(x=>`<div class="row"><button class="chk" role="checkbox" aria-checked="false" aria-label="تم حفظ متأخر" data-late="${x.d}"><i></i></button><p class="sp">ص ${x.n.map(u=>u[0]).join("، ")}: ${esc(x.n.map(u=>E.ayat(u[0])).join("، "))}</p></div>`).join("")}
+  if(late.length&&r.d===t)h+=`<div class="card warn"><b>متأخر عليك ورد ${days(late.length)}</b>
+    ${late.slice(0,5).map(x=>`<div class="row"><button class="chk" role="checkbox" aria-checked="false" aria-label="تم حفظ متأخر" data-late="${x.d}"><i></i></button><p class="sp">${E.label(x.n)} (ص ${E.range(E.pagesOf(x.n))})</p></div>`).join("")}
     ${late.length>5?`<p class="mut">و${late.length-5} غيرهم في الجدول</p>`:""}
     <button class="btn" data-a="spread" style="margin-top:8px">وزّع المتأخر على الأيام الجاية</button></div>`;
   h+=`<div class="card"><span class="kind k-${r.k}">${KIND[r.k]}</span>`;
-  if(r.n.length)for(const u of r.n){const p=u[0],[s,a]=DATA.pages[p-1];
-    h+=`<div class="row" style="margin-top:10px"><div class="sp"><p class="big">${esc(E.ayat(p))}</p><p class="mut">صفحة ${p}${u[1]?(u[1]===1?"، النص الأول":"، النص التاني"):""} - الجزء ${E.juzOf(p)}</p></div>${u===r.n[0]?`<button class="chk" role="checkbox" aria-checked="${tick(r.d,"n")}" aria-label="تم الحفظ" data-tick="n"><i></i></button>`:""}</div>
-    <div class="links"><button class="btn2" data-url="https://quran.com/ar/page/${p}">المصحف</button><button class="btn2" data-url="https://quranenc.com/ar/browse/arabic_mokhtasar/${s}/${a}">اقرأ التفسير</button><button class="btn2" data-video="${p}">شوف التفسير</button></div>
-    ${PAGE_VIDEOS[p]?"":`<p class="mut" style="margin-top:6px">الفيديو بيفتح قائمة الجزء ${E.juzOf(p)}: اختار منها «${esc(E.ayat(p))}».</p>`}`}
+  if(r.n.length){
+    h+=`<div class="row" style="margin-top:10px"><p class="big sp">${E.label(r.n)}</p><button class="chk" role="checkbox" aria-checked="${tick(r.d,"n")}" aria-label="تم الحفظ" data-tick="n"><i></i></button></div>`;
+    for(const p of [...new Set(r.n.map(i=>E.A[i][3]))]){const on=r.n.filter(i=>E.A[i][3]===p),[s,a]=E.A[on[0]];
+      h+=`<p class="mut" style="margin-top:10px">صفحة ${p} - الجزء ${E.juzOf(p)}${E.pagesOf(r.n).length>1?": "+E.label(on):""}</p>
+      <div class="links" style="margin-top:6px"><button class="btn2" data-url="https://quran.com/ar/page/${p}">المصحف</button><button class="btn2" data-url="https://quranenc.com/ar/browse/arabic_mokhtasar/${s}/${a}">اقرأ التفسير</button><button class="btn2" data-video="${p}">شوف التفسير</button></div>
+      ${PAGE_VIDEOS[p]?"":`<p class="mut" style="margin-top:6px">الفيديو بيفتح قائمة الجزء ${E.juzOf(p)}: اختار منها «${E.label(on)}».</p>`}`}
+  }
   else h+=`<p style="margin-top:8px">${HINT[r.k]}</p>`;
   h+=`</div>`;
-  if(r.r.length||r.f.length)h+=`<div class="card">${box("r",r.k==="recite"?"تسميع":"مراجعة القريب",r.r)}${box("f",r.k==="final"?"الجزء "+E.juzOf(r.f[0]):"مراجعة البعيد",r.f)}</div>`;
-  if(r.n.length){const p=r.n[0][0];h+=`<div class="card"><label for="note"><b>المعنى بكلماتك</b></label><textarea id="note" data-note="${p}" placeholder="جملة واحدة تلخّص الصفحة">${esc(S.notes[p])}</textarea></div>`}
-  h+=`<div class="card"><div class="row"><b class="sp">${k} من 604 صفحة</b><span>${(k/6.04).toFixed(1)}%</span></div><div class="bar"><b style="width:${k/6.04}%"></b></div><p class="mut">${lastNew(plan)?"ختام الحفظ: "+fmt(lastNew(plan)):"تم الحفظ بفضل الله"}</p></div>`;
+  if(r.r||r.f)h+=`<div class="card">${box("r",r.k==="recite"?"تسميع":"مراجعة القريب",r.r)}${box("f",r.k==="final"?"الجزء "+E.juzOf(r.f.p[0]):"مراجعة البعيد",r.f)}</div>`;
+  if(r.n.length){const p=E.A[r.n[0]][3];h+=`<div class="card"><label for="note"><b>المعنى بكلماتك</b></label><textarea id="note" data-note="${p}" placeholder="جملة واحدة تلخّص الصفحة">${esc(S.notes[p])}</textarea></div>`}
+  h+=`<div class="card"><div class="row"><b class="sp">${+k.toFixed(1)} من 604 صفحة</b><span>${(k/6.04).toFixed(1)}%</span></div><div class="bar"><b style="width:${k/6.04}%"></b></div><p class="mut">${lastNew(plan)?"ختام الحفظ: "+fmt(lastNew(plan)):"تم الحفظ بفضل الله"}</p></div>`;
   if(!S.remind.on)h+=`<div class="card row"><p class="sp">تذكير يومي بالورد</p><button class="btn2" data-a="remind">فعّله</button></div>`;
   return h;
 }
@@ -168,16 +185,15 @@ function vList(){
   const ms=[...new Set(plan.map(r=>r.d.slice(0,7)))],i=ms.indexOf(month);
   const rs=plan.filter(r=>r.d.startsWith(month));
   return `<h1>الجدول</h1><div class="row" style="margin-top:10px"><button class="btn2" data-m="${ms[i-1]||""}" ${i>0?"":"disabled style='opacity:.4'"}>السابق</button><select id="ms" class="sp btn2" aria-label="الشهر">${ms.map(m=>`<option value="${m}" ${m===month?"selected":""}>${MON[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("")}</select><button class="btn2" data-m="${ms[i+1]||""}" ${i<ms.length-1?"":"disabled style='opacity:.4'"}>التالي</button></div>
-  <div class="card" style="padding-block:4px">${rs.map(r=>`<button class="li" data-day="${r.d}"><span class="dn"><b>${+r.d.slice(8)}</b><span class="mut" style="font-size:12px">${WD[E.wd(E.day(r.d))].replace("ال","")}</span></span><span class="sp">${r.n.length?`<b>${esc(r.n.map(u=>E.ayat(u[0])).join("، "))}</b><br><span class="mut">صفحة ${r.n.map(u=>u[0]).join("، ")}</span>`:`<span class="kind k-${r.k}">${KIND[r.k]}</span>`}</span>${r.d===t?'<span class="mut">النهارده</span>':""}<span class="dot ${state(r)}"></span></button>`).join("")}</div>`;
+  <div class="card" style="padding-block:4px">${rs.map(r=>`<button class="li" data-day="${r.d}"><span class="dn"><b>${+r.d.slice(8)}</b><span class="mut" style="font-size:12px">${WD[E.wd(E.day(r.d))].replace("ال","")}</span></span><span class="sp">${r.n.length?`<b>${E.label(r.n)}</b><br><span class="mut">صفحة ${E.range(E.pagesOf(r.n))}</span>`:`<span class="kind k-${r.k}">${KIND[r.k]}</span>`}</span>${r.d===t?'<span class="mut">النهارده</span>':""}<span class="dot ${state(r)}"></span></button>`).join("")}</div>`;
 }
 function vSuras(){
-  const k=new Set(known().pages),when={};
-  for(const r of plan)for(const u of r.n)when[u[0]]=when[u[0]]||r.d;
-  const L=DATA.surahs.map(([name,n,p,th],i)=>{const e=DATA.pages.reduce((m,x,j)=>x[0]<=i+1&&x[2]>=i+1?j+1:m,p),ps=[];for(let q=p;q<=e;q++)ps.push(q);
-    return {i,name,n,th,ps,o:E.ORDER.indexOf(p),done:ps.filter(q=>k.has(q)).length}}).sort((a,b)=>a.o-b.o||a.i-b.i);
-  const full=L.filter(s=>s.done===s.ps.length).length;
-  return `<h1>السور</h1><p class="mut">بترتيب الخطة. تم ${full} من 114 سورة. الموضوع لمحة سريعة، والمرجع هو التفسير.</p><div class="card" style="padding-block:4px">${L.map(s=>{const d=s.ps.map(q=>when[q]).filter(Boolean).sort(),notes=s.ps.filter(q=>S.notes[q]);
-    return `<button class="li" ${d.length?`data-day="${d[0]}"`:""}><span class="sp"><b>${s.name}</b> <span class="mut">${s.n} آية</span><br>${s.th}<br><span class="mut">${d.length?fmt(d[0])+(d[d.length-1]!==d[0]?" إلى "+fmt(d[d.length-1]):""):"محفوظة من قبل"}</span>${notes.map(q=>`<br><span style="color:var(--main)">ص ${q}: ${esc(S.notes[q])}</span>`).join("")}</span><span class="dot ${s.done===s.ps.length?"on":s.done?"half":""}"></span></button>`}).join("")}</div>`;
+  const k=new Set(known()),when={},ord=E.ORDERS[S.cfg.order]||E.ORDERS.rev;
+  for(const r of plan)for(const i of r.n)when[i]=when[i]||r.d;
+  const L=ord.map(n=>{const [name,c,,th]=DATA.surahs[n-1],at=E.bySurah[n];return {name,n:c,th,at,ps:E.pagesOf(at),done:at.filter(i=>k.has(i)).length}});
+  const full=L.filter(s=>s.done===s.at.length).length;
+  return `<h1>السور</h1><p class="mut">بترتيب الخطة. تم ${full} من 114 سورة. الموضوع لمحة سريعة، والمرجع هو التفسير.</p><div class="card" style="padding-block:4px">${L.map(s=>{const d=s.at.map(q=>when[q]).filter(Boolean).sort(),notes=s.ps.filter(q=>S.notes[q]);
+    return `<button class="li" ${d.length?`data-day="${d[0]}"`:""}><span class="sp"><b>${s.name}</b> <span class="mut">${s.n} آية</span><br>${s.th}<br><span class="mut">${d.length?fmt(d[0])+(d[d.length-1]!==d[0]?" إلى "+fmt(d[d.length-1]):""):"محفوظة من قبل"}</span>${notes.map(q=>`<br><span style="color:var(--main)">ص ${q}: ${esc(S.notes[q])}</span>`).join("")}</span><span class="dot ${s.done===s.at.length?"on":s.done?"half":""}"></span></button>`}).join("")}</div>`;
 }
 const cfg=()=>draft||S.cfg;
 function vPlan(){
@@ -186,13 +202,14 @@ function vPlan(){
   const seg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-set="${key}" data-v='${v}' aria-pressed="${JSON.stringify(c[key])===String(v)}">${l}</button>`).join("")}</div>`;
   const horizon=draft?preview.end:end;
   const br=c.breaks.filter(b=>b.to>=t&&b.from<=horizon).sort((a,b)=>a.from<b.from?-1:1);
-  const begun=plan[0].d<t||known().pages.length>S.cfg.pre.flatMap(E.juzPages).length;
+  const begun=plan[0].d<t||known().length>S.cfg.pre.flatMap(E.juzAtoms).length;
   return `<h1>الخطة</h1>
   <div class="card"><b>${plan.length} يوم</b><p>من ${fmt(plan[0].d)} إلى ${fmt(end)}</p><p>${ln?"ختام الحفظ: "+fmt(ln):""}</p><p class="mut">${Object.keys(KIND).filter(k=>cnt[k]).map(k=>KIND[k]+" "+cnt[k]).join("، ")}</p></div>
   ${S.undo?`<p style="margin-top:8px"><button class="btn2" data-a="undo">رجّع آخر تعديل</button></p>`:""}
   <h2>عدّل الخطة</h2><p class="mut">أي تغيير بيعيد ترتيب الأيام الجاية بس. اللي حفظته محفوظ.</p>
   <div class="card">
-    <div class="set"><b>الحفظ الجديد في اليوم</b>${seg("pace",[[.5,"نص صفحة"],[1,"صفحة"],[2,"صفحتين"]])}</div>
+    <div class="set"><b>ترتيب الحفظ</b>${seg("order",[['"rev"',"من الناس للفاتحة"],['"mix"',"جزء عم وتبارك وقد سمع، ثم من البقرة"]])}</div>
+    <div class="set"><b>الحفظ الجديد في اليوم (تقريبًا)</b>${seg("pace",[[.5,"نص صفحة"],[1,"صفحة"],[2,"صفحتين"]])}</div>
     <div class="set"><b>أيام الحفظ الجديد</b><div class="seg">${[6,0,1,2,3,4,5].map(d=>`<button data-wd="${d}" aria-pressed="${c.days.includes(d)}">${WD[d]}</button>`).join("")}</div></div>
     <div class="set"><b>مراجعة القريب كل يوم</b>${seg("near",[[5,"5 صفحات"],[10,"10"],[20,"20"]])}</div>
     <div class="set"><b>أقصى مراجعة للبعيد في اليوم</b>${seg("far",[[10,"10 صفحات"],[20,"20"],[30,"30"]])}</div>
@@ -211,7 +228,7 @@ function vPlan(){
 let preview={};
 function setDraft(c){
   if(JSON.stringify(c)===JSON.stringify(S.cfg)){draft=null;keep(draw);return}
-  draft=c;const n=replanned(c),rows=n.past.concat(E.generate(c,n.anchor,n.base,n.half,n.carry));
+  draft=c;const n=replanned(c),rows=n.past.concat(E.generate(c,n.anchor,n.base,n.carry));
   preview={end:rows[rows.length-1].d,ln:lastNew(rows)};keep(draw);
 }
 const keep=f=>{const y=scrollY;f();scrollTo(0,y)};
