@@ -1,4 +1,4 @@
-package com.werdi.app;
+package com.planner2027.app;
 
 import android.content.Context;
 import android.util.AtomicFile;
@@ -53,7 +53,7 @@ final class Store {
     private static boolean valid(String s) {
         if (s == null || s.isEmpty()) return false;
         try {
-            return new JSONObject(s).optJSONObject("items") != null;
+            return new JSONObject(s).optJSONArray("goals") != null;
         } catch (Exception e) {
             return false;
         }

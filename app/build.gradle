@@ -1,10 +1,10 @@
 plugins { id 'com.android.application' }
 def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
 android {
-    namespace 'com.werdi.app'
+    namespace 'com.planner2027.app'
     compileSdk 34
     defaultConfig {
-        applicationId 'com.werdi.app'   // never change: Android keeps the data per id
+        applicationId 'com.planner2027.app'   // never change: Android keeps the data per id
         minSdk 28
         targetSdk 34
         versionCode build
@@ -15,9 +15,9 @@ android {
         // signature, or Android refuses to install it over the previous version.
         app {
             storeFile file('app.keystore')
-            storePassword 'werdiapp'
+            storePassword 'planner27'
             keyAlias 'app'
-            keyPassword 'werdiapp'
+            keyPassword 'planner27'
         }
     }
     buildTypes { release { signingConfig signingConfigs.app } }

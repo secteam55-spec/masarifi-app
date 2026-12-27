@@ -1,10 +1,10 @@
-name: Werdi APK
+name: Planner 2027 APK
 on:
   push:
-    branches: [werdi]
+    branches: [planner-2027]
 permissions:
   contents: write
-concurrency: werdi
+concurrency: planner-2027
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -21,14 +21,14 @@ jobs:
       - name: Get the version people have now
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download werdi -p Werdi.apk -O published.apk || cp app/build/outputs/apk/release/app-release.apk published.apk
-      - run: cp app/build/outputs/apk/release/app-release.apk Werdi.apk
+        run: gh release download planner-2027 -p Planner2027.apk -O published.apk || cp app/build/outputs/apk/release/app-release.apk published.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk Planner2027.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Add habits, install the update over them, check they are still there
+      - name: Write in the planner, install the update over it, check it is all still there
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -37,12 +37,12 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 ci/smoke.py published.apk Werdi.apk
+          script: python3 ci/smoke.py published.apk Planner2027.apk
       - name: Publish on the fixed link
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "{\"code\":${GITHUB_RUN_NUMBER},\"name\":\"1.${GITHUB_RUN_NUMBER}\"}" > version.json
-          gh release view werdi >/dev/null 2>&1 || gh release create werdi --target werdi --latest=false --title "وِردي اليومي" --notes "آخر نسخة من تطبيق وِردي اليومي"
-          gh release upload werdi Werdi.apk --clobber
-          gh release upload werdi version.json --clobber
+          gh release view planner-2027 >/dev/null 2>&1 || gh release create planner-2027 --target planner-2027 --latest=false --title "بلانر 2027" --notes "آخر نسخة من بلانر 2027"
+          gh release upload planner-2027 Planner2027.apk --clobber
+          gh release upload planner-2027 version.json --clobber

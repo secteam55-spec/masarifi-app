@@ -1,9 +1,11 @@
-package com.werdi.app;
+package com.planner2027.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -21,7 +23,7 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private static final String RELEASE =
-            "https://github.com/secteam55-spec/masarifi-app/releases/download/werdi/";
+            "https://github.com/secteam55-spec/masarifi-app/releases/download/planner-2027/";
     private static final int EXPORT = 1, IMPORT = 2;
 
     private WebView web;
@@ -109,6 +111,19 @@ public class MainActivity extends Activity {
             return store.save(json);
         }
 
+        /** The status and navigation bars take the wall's colour, so the room reaches the edges. */
+        @JavascriptInterface
+        public void bars(String color, boolean light) {
+            runOnUiThread(() -> {
+                int c = Color.parseColor(color);
+                getWindow().setStatusBarColor(c);
+                getWindow().setNavigationBarColor(c);
+                getWindow().getDecorView().setBackgroundColor(c);
+                getWindow().getDecorView().setSystemUiVisibility(light
+                        ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+            });
+        }
+
         @JavascriptInterface
         public String version() {
             return BuildConfig.VERSION_NAME;
@@ -153,7 +168,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void downloadUpdate() {
-            runOnUiThread(() -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE + "Werdi.apk")), 0));
+            runOnUiThread(() -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE + "Planner2027.apk")), 0));
         }
     }
 }

@@ -1,7 +1,7 @@
-"""Drives the real app on an emulator: add habits in the published version, install the new one over it, expect them to survive."""
+"""Drives the real app on an emulator: write in the published version, install the new one over it, expect it to survive."""
 import base64, datetime, json, re, subprocess, sys, time
 
-PKG = "com.werdi.app"
+PKG = "com.planner2027.app"
 OLD, NEW = sys.argv[1:3]
 
 
@@ -13,7 +13,7 @@ def diagnose():
     print("== exits", adb("shell", "dumpsys", "activity", "exit-info", PKG)[:5000])
     print("== crashes", adb("logcat", "-d", "-b", "crash")[-5000:])
     log = adb("logcat", "-d").splitlines()
-    print("== app", "\n".join([l for l in log if "werdi" in l][-60:]))
+    print("== app", "\n".join([l for l in log if "planner2027" in l][-60:]))
 
 
 def picture(tag):
@@ -61,34 +61,38 @@ adb("wait-for-device")
 time.sleep(3)
 print(adb("install", OLD))
 launch()
-tap('text="ضيف الصلاة والقرآن والأذكار"')
-tap('text="الفجر"')
+time.sleep(4)
+picture("first")
+tap('text="العادات"')
+tap('text="ورد القرآن"')
+tap('text="اليوم"')
+adb("shell", "input", "swipe", "540", "1700", "540", "500", "600")
+time.sleep(2)
+tap('text="ورد القرآن"')
+tap('resource-id="newtask"')
+adb("shell", "input", "text", "SmokeTask")
+adb("shell", "input", "keyevent", "ENTER")
+time.sleep(2)
+adb("shell", "input", "keyevent", "BACK")
 time.sleep(1)
 before = data()
-assert len(before["items"]) == 3 and "الفجر" in json.dumps(before["months"], ensure_ascii=False), before
+assert len(before["habits"]) == 1 and before["log"] and "SmokeTask" in json.dumps(before["tasks"]), before
 
 adb("shell", "am", "force-stop", PKG)
 out = adb("install", "-r", NEW)
 print(out)
 assert "Success" in out
 launch()
-find('text="الصلاة في المسجد"')
+find('text="SmokeTask"')
 assert data() == before
 picture("today")
-print("habits survived the update")
+print("planner survived the update")
 
-tap('text="دورات وأهداف"')
-tap('text="ضيف دورة"')
-tap('resource-id="name"')
-adb("shell", "input", "text", "SmokeCourse")
+for name, tag in (("الأسبوع", "week"), ("الشهر", "month"), ("الأهداف", "goals")):
+    tap(f'text="{name}"')
+    time.sleep(1)
+    picture(tag)
+adb("shell", "input", "keyevent", "BACK")
 time.sleep(1)
-picture("form")
-adb("shell", "input", "keyevent", "ENTER")
-time.sleep(2)
-find('text="SmokeCourse"')
-picture("goals")
-adb("shell", "am", "force-stop", PKG)
-launch()
-tap('text="دورات وأهداف"')
-find('text="SmokeCourse"')
-print("course kept")
+find('text="SmokeTask"')
+print("back returns to today")
