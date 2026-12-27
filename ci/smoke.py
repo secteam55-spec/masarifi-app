@@ -72,7 +72,7 @@ tap('text="الخطة"')
 find('text="[^"]*من 16 يناير 2027 إلى 9 مايو 2030')
 print("plan is the agreed one")
 tap('text="الرحلة"')
-find('text="روح لمكاني على الطريق"')
+find('text="رحلة النفس الطويل"')
 find('text="[^"]*جزء عم')
 print("journey opens")
 

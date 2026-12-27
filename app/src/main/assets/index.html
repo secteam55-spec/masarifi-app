@@ -242,7 +242,7 @@ function vRoad(){
   const L=stops(),t=today(),a=plan[0].d,z=plan[plan.length-1].d,k=E.total(known());
   const gone=Math.max(0,Math.min(plan.length,E.day(t)-E.day(a))),left=plan.length-gone;
   const span=x=>x.from?x.from===x.to?fmt(x.from):fmt(x.from,x.from.slice(0,4)!==x.to.slice(0,4))+" إلى "+fmt(x.to):"محفوظ من قبل";
-  return `<h1>الرحلة</h1><div class="card"><div class="row"><div class="sp"><span class="mut">البداية</span><br><b>${fmt(a)}</b></div><div style="text-align:end"><span class="mut">النهاية</span><br><b>${fmt(z)}</b></div></div>
+  return `<h1>رحلة النفس الطويل</h1><div class="card"><div class="row"><div class="sp"><span class="mut">البداية</span><br><b>${fmt(a)}</b></div><div style="text-align:end"><span class="mut">النهاية</span><br><b>${fmt(z)}</b></div></div>
   <div class="bar" role="img" aria-label="تم حفظ ${(k/6.04).toFixed(1)} في المية"><b style="width:${k/6.04}%"></b></div>
   <div class="nums"><div><b>${+k.toFixed(1)}</b><span class="mut">صفحة من 604</span></div><div><b>${gone}</b><span class="mut">يوم فات</span></div><div><b>${left}</b><span class="mut">يوم باقي</span></div></div>
   <button class="btn2" data-a="here" style="width:100%;margin-top:12px">روح لمكاني على الطريق</button></div>
