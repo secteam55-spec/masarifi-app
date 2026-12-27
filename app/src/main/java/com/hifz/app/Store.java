@@ -1,4 +1,4 @@
-package com.tasktracker.app;
+package com.hifz.app;
 
 import android.content.Context;
 import android.util.AtomicFile;
@@ -9,7 +9,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Tasks live in files/tasks.json; the version before the last save is kept in tasks.prev.json. */
+/** Plan and progress live in files/hifz.json; the version before the last save is kept in hifz.prev.json. */
 final class Store {
     private final File dir;
     private final AtomicFile main;
@@ -17,8 +17,8 @@ final class Store {
 
     Store(Context c) {
         dir = c.getFilesDir();
-        main = new AtomicFile(new File(dir, "tasks.json"));
-        prev = new AtomicFile(new File(dir, "tasks.prev.json"));
+        main = new AtomicFile(new File(dir, "hifz.json"));
+        prev = new AtomicFile(new File(dir, "hifz.prev.json"));
     }
 
     String load() {
@@ -31,7 +31,7 @@ final class Store {
         String s = read(main);
         if (valid(s)) return s;
         // Keep an unreadable file aside rather than letting the next save erase it.
-        if (s != null) write(new AtomicFile(new File(dir, "tasks.damaged.json")), s);
+        if (s != null) write(new AtomicFile(new File(dir, "hifz.damaged.json")), s);
         String p = read(prev);
         return valid(p) ? p : "";
     }
@@ -52,7 +52,7 @@ final class Store {
     private static boolean valid(String s) {
         if (s == null || s.isEmpty()) return false;
         try {
-            return new JSONObject(s).optJSONArray("tasks") != null;
+            return new JSONObject(s).optJSONObject("cfg") != null;
         } catch (Exception e) {
             return false;
         }

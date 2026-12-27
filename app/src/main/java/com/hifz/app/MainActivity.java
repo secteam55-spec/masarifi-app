@@ -1,4 +1,4 @@
-package com.tasktracker.app;
+package com.hifz.app;
 
 import android.Manifest;
 import android.app.Activity;
@@ -25,20 +25,18 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private static final String RELEASE =
-            "https://github.com/secteam55-spec/masarifi-app/releases/download/task-tracker/";
+            "https://github.com/secteam55-spec/masarifi-app/releases/download/hifz/";
     private static final int EXPORT = 1, IMPORT = 2;
 
     private WebView web;
     private Store store;
     private String pendingExport;
-    private volatile String openTask = "";
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         store = new Store(this);
         if (state != null) pendingExport = state.getString("export");
-        else openTask = taskOf(getIntent());
         Reminders.run(this);
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.bg));
@@ -59,17 +57,6 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString("export", pendingExport);
-    }
-
-    @Override
-    protected void onNewIntent(Intent i) {
-        super.onNewIntent(i);
-        if (!taskOf(i).isEmpty()) js("showTask", taskOf(i));
-    }
-
-    private static String taskOf(Intent i) {
-        String t = i == null ? null : i.getStringExtra("task");
-        return t == null ? "" : t;
     }
 
     private boolean notificationsOn() {
@@ -135,14 +122,6 @@ public class MainActivity extends Activity {
             return ok;
         }
 
-        /** The task whose reminder opened the app, once. */
-        @JavascriptInterface
-        public String openedTask() {
-            String t = openTask;
-            openTask = "";
-            return t;
-        }
-
         @JavascriptInterface
         public boolean canNotify() {
             return notificationsOn();
@@ -165,9 +144,14 @@ public class MainActivity extends Activity {
                     .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()), 0));
         }
 
+        /** Opens the mushaf, the tafsir or a video outside the app; no other site. */
         @JavascriptInterface
-        public void testReminder() {
-            Reminders.test(MainActivity.this);
+        public void openUrl(String url) {
+            Uri u = Uri.parse(url);
+            String h = u.getHost();
+            if (!"https".equals(u.getScheme()) || !("quran.com".equals(h) || "quranenc.com".equals(h)
+                    || "www.youtube.com".equals(h))) return;
+            runOnUiThread(() -> open(new Intent(Intent.ACTION_VIEW, u), 0));
         }
 
         @JavascriptInterface
@@ -217,7 +201,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void downloadUpdate() {
-            runOnUiThread(() -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE + "TaskTracker.apk")), 0));
+            runOnUiThread(() -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE + "Hifz.apk")), 0));
         }
 
         private void open(Intent i, int req) {

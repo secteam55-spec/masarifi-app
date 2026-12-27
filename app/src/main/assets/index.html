@@ -1,492 +1,276 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Task Tracker</title>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>وِرد الحفظ</title>
 <style>
-@font-face{font-family:Plex;font-weight:400;src:url(fonts/arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
-@font-face{font-family:Plex;font-weight:700;src:url(fonts/arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
-@font-face{font-family:Plex;font-weight:400;src:url(fonts/latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
-@font-face{font-family:Plex;font-weight:700;src:url(fonts/latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
-/* One blue family throughout; red is kept for errors, deleting and overdue tasks. */
-:root{color-scheme:light;--bg:#f4f9fd;--sheet:#fff;--ink:#2374b5;--tx:#24435c;--mu:#5b7489;--line:#d3e3f0;--fill:#e1eef8;--run:#c2453b;--on:#fff}
+@font-face{font-family:P;src:url(fonts/arabic-400.woff2);font-weight:400;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:P;src:url(fonts/arabic-700.woff2);font-weight:700;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:P;src:url(fonts/latin-400.woff2);font-weight:400;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:P;src:url(fonts/latin-700.woff2);font-weight:700;unicode-range:U+0000-00FF,U+2000-206F}
+:root{--bg:#F2F7F5;--card:#fff;--ink:#14302A;--mut:#54706A;--line:#D9E6E1;--main:#1F6F5C;--soft:#DDEDE7;--warn:#8A4B12;--warnbg:#FCEBD9}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.55 Plex,system-ui,sans-serif}
-button,input,textarea{font:inherit;color:inherit}
-button{border:0;background:none;padding:0;cursor:pointer}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 P,sans-serif;padding-bottom:84px;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;min-height:44px;cursor:pointer}
+:focus-visible{outline:3px solid #7DB8A6;outline-offset:2px}
+main{max-width:620px;margin:auto;padding:14px 16px}
+h1{font-size:24px;line-height:1.35;margin:0}h2{font-size:18px;margin:26px 0 8px}
+p{margin:0}.mut{color:var(--mut);font-size:14px}
+.row{display:flex;align-items:center;gap:10px}.sp{flex:1;min-width:0}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-top:12px}
+.btn{background:var(--main);color:#fff;border-radius:12px;padding:8px 16px;font-weight:700}
+.btn2{background:var(--soft);color:#17503F;border-radius:12px;padding:8px 14px;font-weight:700}
+.links{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.links .btn2{padding:8px 4px}
+.chk{width:44px;height:44px;flex:none;display:grid;place-items:center}
+.chk i{width:28px;height:28px;border-radius:50%;border:2px solid #8FB3A8;display:grid;place-items:center}
+.chk[aria-checked=true] i{background:var(--main);border-color:var(--main)}
+.chk[aria-checked=true] i::after{content:"";width:12px;height:6px;border:solid #fff;border-width:0 0 3px 3px;transform:rotate(-45deg) translate(1px,-1px)}
+.big{font-size:22px;font-weight:700;line-height:1.4}
+.bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:8px 0}.bar b{display:block;height:100%;background:var(--main)}
+.kind{display:inline-block;border-radius:8px;padding:2px 10px;font-size:14px;font-weight:700}
+.k-new{background:#DDEDE7;color:#17503F}.k-catch{background:#E7ECEB;color:#3D524D}.k-recite{background:#DEEAF8;color:#1E4C7C}
+.k-firm,.k-final{background:#FBEFC9;color:#6B4E00}.k-r,.k-a{background:#E9E3F6;color:#4B3685}.k-z{background:#FCE4D9;color:#84391A}
+.warn{background:var(--warnbg);color:var(--warn)}
+textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:76px;background:#FAFCFB;resize:vertical;margin-top:8px}
+input[type=date],input[type=time],input[type=text]{border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:44px;background:#fff;max-width:100%}
+nav{position:fixed;inset:auto 0 0 0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;padding:10px 2px 8px;color:var(--mut);font-size:15px}nav button[aria-current=page]{color:var(--main);font-weight:700;box-shadow:inset 0 3px var(--main)}
+.li{display:flex;gap:10px;width:100%;text-align:start;padding:11px 0;border-bottom:1px solid var(--line);align-items:center}
+.li:last-child{border:0}.dn{width:40px;flex:none;text-align:center;line-height:1.25}.dn b{font-size:19px;display:block}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid #A9C2BA}.dot.on{background:var(--main);border-color:var(--main)}.dot.half{background:linear-gradient(90deg,var(--main) 50%,#fff 50%);border-color:var(--main)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-width:56px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 4px}
+.seg button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+.juz{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.set{padding:12px 0;border-bottom:1px solid var(--line)}.set:last-child{border:0}.set>b{display:block;margin-bottom:6px}
+.apply{position:fixed;inset:auto 0 calc(63px + env(safe-area-inset-bottom)) 0;background:var(--ink);color:#fff;padding:12px 16px;z-index:6}
+.apply .in{max-width:620px;margin:auto}.apply .btn{background:#fff;color:var(--ink)}.apply .btn2{background:#2D4C44;color:#fff}
+.toast{position:fixed;inset:calc(12px + env(safe-area-inset-top)) 16px auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;z-index:9;text-align:center}
 [hidden]{display:none!important}
-bdi,.num{unicode-bidi:isolate}
-
-#home{max-width:560px;margin:0 auto;padding:10px 16px 170px}
-header{display:flex;align-items:center;justify-content:space-between;min-height:48px}
-h1{font-size:22px;font-weight:700;margin:0;color:var(--ink)}
-.link{color:var(--ink);font-weight:700;min-height:44px;padding:0 4px}
-#update{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:start;background:var(--ink);color:var(--on);border-radius:6px;padding:12px 14px;margin:6px 0 10px}
-#q{width:100%;height:48px;border:1px solid var(--line);background:var(--sheet);border-radius:6px;padding:0 14px;margin-top:6px}
-input::placeholder{color:var(--mu);opacity:1}
-.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-top:8px}
-.tabs button{min-height:46px;color:var(--mu);border-bottom:3px solid transparent;margin-bottom:-1px}
-.tabs button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
-.sumrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px;min-height:44px}
-#group{flex:none}
-#sum{color:var(--mu);margin:8px 0 0;font-size:15px}
-#sum b{color:var(--tx)}
-
-/* One block per station (or per day), one line per task; a tap opens the task's details. */
-.day{background:var(--sheet);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
-.day header{min-height:0;flex-wrap:wrap;background:var(--fill);padding:10px 14px;align-items:baseline;gap:0 12px}
-.day h2{overflow-wrap:anywhere;margin:0;font-size:16.5px;color:var(--ink)}
-.day header>span{flex:none;margin-inline-start:auto;color:var(--mu);font-size:14.5px}
-.day ul{list-style:none;margin:0;padding:0}
-.day li+li{border-top:1px solid var(--line)}
-.line{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:52px;padding:11px 14px;text-align:start}
-.mark{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;font:700 14px/22px Plex,sans-serif;text-align:center;color:var(--ink)}
-#queue li{display:flex;flex-wrap:wrap;background:var(--sheet)}
-#queue .line{flex:1;width:0;padding-inline-end:4px}
-#queue .more{flex:1 0 100%}
-.grip{flex:none;width:56px;touch-action:none;cursor:grab;background:linear-gradient(var(--mu) 0 2px,transparent 2px 6px,var(--mu) 6px 8px,transparent 8px 12px,var(--mu) 12px 14px) center/20px 14px no-repeat}
-.sorting li{transition:transform .15s}
-.sorting .drag{position:relative;z-index:1;transition:none;background:var(--fill)!important;box-shadow:0 0 0 2px var(--ink)}
-@media(prefers-reduced-motion:reduce){.sorting li{transition:none}}
-.ok .mark{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.7 2.7L12 5.5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/20px}
-.body{flex:1;min-width:0;overflow-wrap:anywhere}
-.name{font-weight:700;line-height:1.5;display:block}
-.ok .name{font-weight:400}
-.st{display:block;color:var(--mu);font-size:14.5px;line-height:1.45}
-.due{display:block;font-size:14.5px;color:var(--ink)}
-.soon{font-weight:700}
-.late{font-weight:700;color:var(--run)}
-.hrs{flex:none;color:var(--mu);font-size:14.5px;line-height:1.7}
-.hrs b{color:var(--ink);font-size:16px}
-.more{padding:0 51px 14px 14px;color:var(--mu);font-size:15px}
-.more p{margin:0 0 2px}
-.note{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-top:8px}
-.lg{display:flex;justify-content:space-between;max-width:230px}
-.lg b{color:var(--tx);font-weight:400}
-.more strong{color:var(--tx);font-weight:400}
-.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.quick button{min-height:44px;padding:0 14px;border-radius:6px;background:var(--fill);color:var(--ink)}
-.quick .fin{background:var(--ink);color:var(--on);font-weight:700}
-#clock{align-items:center;background:var(--fill);border-radius:6px;padding:6px 14px;padding-inline-end:6px;margin-bottom:10px}
-#clock[hidden]+div{margin-top:0}
-#cName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cTime{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
-#cStop{flex:none;min-height:44px;padding:0 14px;border-radius:6px;background:var(--sheet);color:var(--ink);font-weight:700}
-.counting{background:#f0f7fd}
-.counting .mark{background:var(--ink);color:var(--on)}
-#queue .counting{background:#f0f7fd}
-.quick .wide{flex:1 0 100%}
-#empty{padding:44px 8px;text-align:center;color:var(--mu)}
-#empty b{display:block;color:var(--tx);font-size:18px;margin-bottom:4px}
-
-.bar{position:fixed;inset:auto 0 0;background:var(--bg);padding:10px 16px 16px;border-top:1px solid var(--line);z-index:2}
-.bar>div{max-width:528px;margin:0 auto;display:flex;gap:10px}
-.main{flex:1;min-height:52px;border-radius:6px;background:var(--ink);color:var(--on);font-weight:700;font-size:17px}
-.del{min-height:52px;padding:0 18px;border-radius:6px;border:1px solid var(--run);color:var(--run);font-weight:700}
-
-.page{position:fixed;inset:0;background:var(--bg);z-index:5;overflow:auto}
-.page .in{max-width:560px;margin:0 auto;padding:10px 16px 110px}
-label,.lab{display:block;font-weight:700;margin:18px 0 6px}
-label small,.lab small{font-weight:400;color:var(--mu)}
-.f{width:100%;height:52px;border:1px solid var(--line);background:var(--sheet);border-radius:6px;padding:0 14px}
-textarea.f{height:auto;min-height:104px;padding:12px 14px;resize:none;field-sizing:content;display:block}
-.f.bad{border:2px solid var(--run)}
-.err{color:var(--run);font-size:14.5px;margin-top:5px}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.two .f{min-width:0;padding:0 10px}
-.sug{display:flex;gap:8px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
-.sug button{flex:none;min-height:40px;padding:0 14px;background:var(--fill);border-radius:6px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.step{display:flex;gap:8px}
-.step div{flex:1;min-width:0;text-align:center}
-.step small{color:var(--mu)}
-.hint{color:var(--mu);font-size:15px;margin:6px 0 0}
-.step .f{text-align:center;font-weight:700;font-size:20px}
-.step button{flex:none;width:64px;height:52px;background:var(--fill);border-radius:6px;font-weight:700}
-.txt{color:var(--ink);min-height:40px;font-size:15px}
-.set{border-bottom:1px solid var(--line);padding:16px 0}
-.set h2{font-size:17px;margin:0 0 2px}
-.set p{margin:0 0 10px;color:var(--mu);font-size:15px}
-.set .main{padding:0 20px;min-height:48px;font-size:16px}
-.sec{min-height:48px;padding:0 18px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);font-weight:700}
-.set .f{margin-bottom:12px;max-width:200px;display:block}
-.set .err{color:var(--run)}
-.btns{display:flex;gap:10px;flex-wrap:wrap}
-
-#toast{position:fixed;inset:auto 16px 158px;max-width:528px;margin:0 auto;background:var(--tx);color:var(--bg);border-radius:6px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;z-index:9}
-#toast button{font-weight:700;text-decoration:underline;padding:0 6px}
-</style>
-</head>
-<body>
-<main id="home">
-  <header><h1 dir="ltr">Task Tracker</h1><button class="link" id="goSet">الإعدادات</button></header>
-  <button id="update" hidden><span id="updTxt"></span><b>نزّل التحديث</b></button>
-  <div id="tools">
-    <input id="q" type="search" placeholder="دوّر باسم تاسك أو محطة أو شخص" aria-label="بحث">
-    <div class="tabs" id="tabs"></div>
-    <div class="sumrow"><p id="sum"></p><button class="link" id="group"></button></div>
-  </div>
-  <div id="list"></div>
-  <div id="empty" hidden></div>
-</main>
-<div class="bar" id="addBar"><div id="clock" hidden><span id="cName"></span><b id="cTime" class="num"></b><button id="cStop">إيقاف العد</button></div><div><button class="main" id="add">تاسك جديد</button></div></div>
-
-<section class="page" id="form" hidden>
-  <div class="in">
-    <header><h1 id="fTitle"></h1><button class="link" id="fClose">إلغاء</button></header>
-    <label for="name">اسم التاسك</label>
-    <input class="f" id="name" dir="auto" autocomplete="off">
-    <div class="err" id="eName" hidden>اكتب اسم التاسك</div>
-    <label for="station">اسم المحطة</label>
-    <input class="f" id="station" dir="auto" autocomplete="off">
-    <div class="sug" data-for="station"></div>
-    <label for="from">مين مديني التاسك</label>
-    <input class="f" id="from" dir="auto" autocomplete="off">
-    <div class="sug" data-for="from"></div>
-    <div class="two">
-      <div><label for="start">تاريخ البدء</label><input class="f" id="start" type="date"></div>
-      <div><label for="due">معاد التسليم</label><input class="f" id="due" type="date"></div>
-    </div>
-    <p class="hint" id="dHint"></p>
-    <label for="end">تاريخ الانتهاء</label><input class="f" id="end" type="date">
-    <div class="err" id="eDate" hidden></div>
-    <button class="txt" id="noEnd"></button>
-    <span class="lab" id="lH">عدد ساعات العمل</span>
-    <div class="step" role="group" aria-labelledby="lH"><button type="button" dir="ltr" data-h="-1" aria-label="نقّص ساعة">−1</button><div><input class="f" id="hours" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="ساعات"><small>ساعة</small></div><div><input class="f" id="mins" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="دقايق"><small>دقيقة</small></div><button type="button" dir="ltr" data-h="1" aria-label="زوّد ساعة">+1</button></div>
-    <p class="hint" id="cHint" hidden>العداد شغّال، ووقته هيتضاف على الرقم ده لما توقفه.</p>
-    <div class="err" id="eHours" hidden>اكتب الساعات والدقايق أرقام، والدقايق أقل من 60</div>
-    <label for="note">ملاحظات</label>
-    <textarea class="f" id="note" dir="auto" rows="3"></textarea>
-  </div>
-  <div class="bar"><div><button class="main" id="save">حفظ التاسك</button><button class="del" id="del">مسح</button></div></div>
-</section>
-
-<section class="page" id="settings" hidden>
-  <div class="in">
-    <header><h1>الإعدادات</h1><button class="link" id="sClose">رجوع</button></header>
-    <div class="set"><h2>تذكير معاد التسليم</h2><p>إشعار قبل المعاد بيوم وإشعار يومها، في الوقت ده.</p>
-      <input class="f" id="remind" type="time" aria-label="وقت التذكير">
-      <p class="err" id="nOff" hidden>الإشعارات مقفولة للتطبيق، فمش هيوصلك تذكير.</p>
-      <div class="btns"><button class="main" id="nOn" hidden>شغّل الإشعارات</button><button class="sec" id="nTest">جرّب التذكير</button></div></div>
-    <div class="set"><h2>التحديث</h2><p id="verTxt"></p>
-      <div class="btns"><button class="sec" id="chk">شوف لو فيه تحديث</button><button class="main" id="dl" hidden>نزّل التحديث</button></div></div>
-    <div class="set"><h2>نسخة احتياطية</h2><p>ملف فيه كل التاسكات. احفظه على Google Drive أو على الموبايل، وهتحتاجه لو غيّرت الموبايل أو مسحت التطبيق.</p>
-      <div class="btns"><button class="sec" id="exp">احفظ نسخة</button><button class="sec" id="imp">رجّع نسخة</button></div></div>
-  </div>
-</section>
-<div id="toast" role="status" hidden><span></span><button hidden>تراجع</button></div>
-
+</style></head><body>
+<main id="m"></main>
+<div class="apply" id="ap" hidden></div>
+<nav id="nav"></nav><div class="toast" id="toast" role="status" hidden></div>
+<script src="data.js"></script><script src="engine.js"></script><script src="videos.js"></script>
 <script>
-const $=id=>document.getElementById(id);
-const SCHEMA=1;
-// In a plain browser (testing only) the bridge is replaced by localStorage.
-const N=window.Native||{load:()=>localStorage.tt||"",save:s=>{localStorage.tt=s;return true},version:()=>"dev",checkUpdate(){},downloadUpdate(){},exportFile(){},importFile(){},openedTask:()=>"",canNotify:()=>true,askNotify(){},notifySettings(){},testReminder(){}};
-
-/* ---------- data ---------- */
-// Newer app versions upgrade older data here. Unknown fields are always kept.
-function migrate(d){
-  d.tasks=d.tasks.filter(t=>t&&typeof t==="object"&&t.id).map(t=>({...t,name:String(t.name||""),station:String(t.station||""),from:String(t.from||""),note:String(t.note||""),start:day(t.start),end:day(t.end),due:day(t.due),hours:Math.max(0,+t.hours||0),updated:+t.updated||0,timer:+t.timer||0,log:Array.isArray(t.log)?t.log:[]}));
-  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.remind||""))d.remind="08:00";
-  d.schema=Math.max(SCHEMA,+d.schema||0);
-  return d;
-}
-function day(s){return /^\d{4}-\d\d-\d\d$/.test(s||"")?s:""}
-function parse(s){try{const d=JSON.parse(s);return Array.isArray(d.tasks)?migrate(d):null}catch(e){return null}}
-let db=parse(N.load())||{schema:SCHEMA,tasks:[],remind:"08:00"};
-// A finished task leaves the queue; if it is reopened it is placed afresh.
-const commit=tasks=>put({...db,tasks:tasks.map(t=>t.end&&t.rank!=null?{...t,rank:null}:t)});
-function put(next){
-  if(!N.save(JSON.stringify(next))){toast("التغيير ما اتحفظش. اتأكد إن فيه مساحة فاضية على الموبايل وجرّب تاني.");return false}
-  db=next;render();return true;
-}
-
-/* ---------- helpers ---------- */
-const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-// Mixed names like "SLD markup حسب..." read right to left once they hold any Arabic.
-const bdi=s=>`<bdi dir="${/[\u0600-\u06ff]/.test(s)?"rtl":"auto"}">${esc(s)}</bdi>`;
-const pad=n=>String(n).padStart(2,"0");
-const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
-const MON=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-function fmt(s){const[y,m,d]=s.split("-").map(Number);return d+" "+MON[m-1]+(y===new Date().getFullYear()?"":" "+y)}
-const num=n=>String(Math.round(n*100)/100);
-const western=s=>s.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٫,،]/g,".").trim();
-const plain=s=>western(s).toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064b-\u0652]/g,"");
-function count(n,one,two,few,many){const r=n%100;return n===0?"مفيش "+few:n===1?one:n===2?two:"<b>"+n+"</b> "+(r>=3&&r<=10?few:many)}
-const few=(n,a,b)=>n%100>=3&&n%100<=10?a:b;
-// Whole hours read "7 ساعات", part hours "7:35 ساعة", under an hour "35 دقيقة".
-function time(h){
-  const m=Math.floor(h*60+.01),H=Math.floor(m/60),M=m%60;
-  const [n,w]=M===0?[H,few(H,"ساعات","ساعة")]:H===0?[M,few(M,"دقايق","دقيقة")]:[H+":"+pad(M),"ساعة"];
-  return `<b class="num">${n}</b> ${w}`;
-}
-/* The timer is only a start moment saved with the task, so it keeps counting while the app is closed. */
-const since=t=>t.timer?Math.max(0,Date.now()-t.timer):0;
-const worked=t=>t.hours+since(t)/36e5;
-const clock=ms=>{const x=Math.floor(ms/1000);return Math.floor(x/3600)+":"+pad(Math.floor(x/60)%60)+":"+pad(x%60)};
-const stopped=t=>t.timer?{...t,hours:Math.round(worked(t)*36e5)/36e5,timer:0,log:[...(t.log||[]),[t.timer,t.timer+since(t)]],updated:Date.now()}:t;
-let tt;
-function toast(msg,undo){
-  const t=$("toast"),b=t.querySelector("button");
-  t.firstElementChild.textContent=msg;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo&&undo()};
-  t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?7000:4000);
-}
-
-/* ---------- list ---------- */
-/* ---------- priority ---------- */
-// Hand-placed tasks (rank) keep their order; the rest slot in by due date, then by age.
-function queue(){
-  const open=db.tasks.filter(running),due=t=>t.due||"9999",out=open.filter(t=>t.rank!=null).sort((a,b)=>a.rank-b.rank);
-  open.filter(t=>t.rank==null).sort((a,b)=>due(a).localeCompare(due(b))||(a.start||"9999").localeCompare(b.start||"9999")||(a.created||0)-(b.created||0))
-    .forEach(t=>{const i=out.findIndex(x=>due(x)>due(t));i<0?out.push(t):out.splice(i,0,t)});
-  return out;
-}
-let place=new Map();   // task id -> its number in the queue
-// Puts a task right after another one, or first when there is none.
-function moveAfter(id,prev){
-  const old=db.tasks,ids=queue().map(t=>t.id).filter(x=>x!==id);
-  ids.splice(prev?ids.indexOf(prev)+1:0,0,id);
-  const at=new Map(ids.map((x,i)=>[x,i]));
-  if(commit(old.map(t=>at.has(t.id)?{...t,rank:at.get(t.id)}:t)))toast("التاسك بقى رقم "+place.get(id),()=>commit(old));
-}
-
-let tab="all";
-const byDay=()=>db.group==="day";
-const running=t=>!t.end;
-function render(){
-  const all=db.tasks,q=plain($("q").value);
-  const hit=all.filter(t=>!q||plain(t.name+" "+t.station+" "+t.from+" "+(t.note||"")).includes(q));
-  const tabs={all:["الكل",hit.length],run:["شغّالة",hit.filter(running).length],done:["خلصت",hit.filter(t=>!running(t)).length],pri:["الأولوية",""]};
-  place=new Map(queue().map((t,i)=>[t.id,i+1]));
-  const pri=tab==="pri",nth=t=>place.get(t.id)||0;
-  $("tabs").innerHTML=Object.entries(tabs).map(([k,[l,n]])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${l} <span class="num">${n}</span></button>`).join("");
-  const rows=hit.filter(t=>tab==="all"||(tab!=="done")===running(t))
-    .sort((a,b)=>pri?nth(a)-nth(b):byDay()&&b.start.localeCompare(a.start)||running(b)-running(a)||nth(a)-nth(b)||b.start.localeCompare(a.start)||(b.created||0)-(a.created||0));
-  const h=rows.reduce((s,t)=>s+worked(t),0);
-  $("tools").hidden=!all.length;
-  $("sum").innerHTML=rows.length?`${count(rows.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، إجمالي ${time(h)}`:"";
-  $("group").textContent=byDay()?"قسّم بالمحطة":"قسّم بالتاريخ";$("group").parentNode.hidden=!rows.length;
-  if(pri){
-    $("sum").textContent="رقم 1 يخلص الأول. اسحب التاسك من العلامة اللي على الشمال عشان تغيّر ترتيبه.";
-    $("group").textContent="رتّب بالمعاد";$("group").hidden=!db.tasks.some(t=>t.rank!=null);
-  }else $("group").hidden=false;
-  const g=new Map();
-  rows.forEach(t=>{const k=byDay()?t.start:plain(t.station).replace(/\s+/g," ");g.has(k)?g.get(k).push(t):g.set(k,[t])});
-  // Stations with running work first, then the most recently received; tasks with no station last.
-  const latest=ts=>ts.reduce((m,t)=>t.start>m?t.start:m,"");
-  const groups=[...g];
-  if(!byDay())groups.sort(([a,x],[b,y])=>!a-!b||y.some(running)-x.some(running)||latest(y).localeCompare(latest(x)));
-  $("list").innerHTML=pri?(rows.length?`<section class="day"><ul id="queue">${rows.map(row).join("")}</ul></section>`:""):groups.map(([k,ts])=>`<section class="day"><header><h2>${byDay()?dayTitle(k):k?bdi(ts[0].station):"من غير محطة"}</h2><span>${count(ts.length,"تاسك واحد","تاسكين","تاسكات","تاسك")}، ${time(ts.reduce((n,t)=>n+worked(t),0))}</span></header><ul>${ts.map(row).join("")}</ul></section>`).join("");
-  const c=all.find(t=>t.timer);$("clock").hidden=!c;
-  if(c){$("cName").innerHTML=bdi(c.name);$("cTime").textContent=clock(since(c))}
-  const e=$("empty");e.hidden=rows.length>0;
-  if(!rows.length)e.innerHTML=!all.length?"<b>سجّل أول تاسك</b>دوس على «تاسك جديد» واكتب اسم التاسك والمحطة ومين مديهولك."
-    :q?"<b>مفيش نتيجة للبحث ده</b>جرّب كلمة تانية أو امسح البحث."
-    :tab!=="done"?"<b>مفيش تاسك شغّال دلوقتي</b>":"<b>لسه مفيش تاسك خلص</b>";
-}
+const $=i=>document.getElementById(i),E=Engine;
+const N=window.Native||{load:()=>localStorage.hifz||"",save:s=>{localStorage.hifz=s;return true},version:()=>"dev",checkUpdate(){},downloadUpdate(){},exportFile(){},importFile(){},canNotify:()=>true,askNotify(){},notifySettings(){},openUrl:u=>window.open(u)};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MON="يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر".split(" ");
 const WD=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
-function dayTitle(d){
-  if(!d)return "من غير تاريخ";
-  const [y,m,n]=d.split("-").map(Number),t=new Date(),ago=Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-Date.UTC(y,m-1,n))/864e5);
-  return (ago===0?"النهارده، ":ago===1?"امبارح، ":"يوم ")+WD[new Date(Date.UTC(y,m-1,n)).getUTCDay()]+" "+fmt(d);
+const KIND={new:"حفظ جديد",catch:"تعويض ومراجعة",recite:"تسميع الأسبوع",firm:"أسبوع تثبيت",r:"رمضان والعيد",a:"عيد الأضحى",z:"أيام ظروف",final:"الختمة غيبًا"};
+const HINT={catch:"لا جديد النهارده: عوّض اللي فاتك وراجع.",recite:"سمّع صفحات الأسبوع لشيخ أو لحد متقن.",firm:"لا جديد الأسبوع ده: ثبّت اللي حفظته.",r:"لا جديد: مراجعة وختمة تلاوة.",a:"لا جديد: مراجعة خفيفة.",z:"احتياطي للظروف: عوّض المتأخر، ولو مفيش راجع.",final:"راجع الجزء ده كله غيبًا."};
+const BN={r:"رمضان وعيد الفطر",a:"عيد الأضحى",z:"ظروف"};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmt=(s,y=1)=>+s.slice(8)+" "+MON[+s.slice(5,7)-1]+(y?" "+s.slice(0,4):"");
+const add=(s,n)=>E.str(E.day(s)+n);
+const days=n=>n===1?"يوم واحد":n===2?"يومين":n<=10?n+" أيام":n+" يوم";
+const pagesTxt=n=>n===1?"صفحة واحدة":n===2?"صفحتين":n<=10?n+" صفحات":n+" صفحة";
+
+/* ---------- state ---------- */
+function migrate(s){ // newer versions upgrade older data here
+  if(!s||!s.cfg)return null;
+  s.ticks=s.ticks||{};s.notes=s.notes||{};s.past=s.past||[];s.base=s.base||[];s.half=s.half||[];s.carry=s.carry||{};
+  s.remind=s.remind||{on:false,time:"07:00"};return s;
 }
-// Days from today to a date; negative when it has passed.
-function away(d){const [y,m,n]=d.split("-").map(Number),t=new Date();return Math.round((Date.UTC(y,m-1,n)-Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)}
-function dueLine(t){
-  if(!t.due||!running(t))return "";
-  const n=away(t.due),late=-n;
-  const s=n===0?"التسليم النهارده":n===1?"التسليم بكره":n>1?"التسليم "+fmt(t.due):"فات معاد التسليم من "+(late===1?"يوم":late===2?"يومين":late+" "+few(late,"أيام","يوم"));
-  return `<span class="due${n<0?" late":n<2?" soon":""}">${s}</span>`;
+const fresh=()=>{const cfg=E.defaults();return migrate({v:1,cfg,anchor:cfg.start})};
+let S=migrate((()=>{try{return JSON.parse(N.load())}catch(e){return null}})())||fresh();
+let plan,idx,tab="today",cur=null,month=null,draft=null,adding=false,editing="";
+function build(){
+  plan=S.past.concat(E.generate(S.cfg,S.anchor,S.base,S.half,S.carry));
+  idx=new Map(plan.map((r,i)=>[r.d,i]));
 }
-const clockTime=s=>{const [h,m]=s.split(":");return (h%12||12)+":"+m+(h<12?" الصبح":" مساءً")};
-// The line under a task's name gives whatever its group title doesn't.
-function under(t){
-  if(byDay()||tab==="pri")return t.station?`<span class="st">${bdi(t.station)}</span>`:"";
-  if(!t.start)return "";
-  const n=away(t.start);return `<span class="st">استلمته ${n===0?"النهارده":n===-1?"امبارح":fmt(t.start)}</span>`;
+function save(){
+  S.agenda={};
+  const t=today();let n=0;
+  for(const r of plan){if(r.d<t)continue;if(++n>400)break;S.agenda[r.d]=agenda(r)}
+  if(!N.save(JSON.stringify(S)))toast("الحفظ مانجحش، جرّب تاني");
 }
-let shown="";
-function row(t){
-  const r=running(t),id=esc(t.id),on=shown===t.id;
-  return `<li class="${r?"run":"ok"}${t.timer?" counting":""}"><button class="line" data-id="${id}" aria-expanded="${on}"><i class="mark" role="img" aria-label="${t.timer?"العداد شغّال":r?"شغّال":"خلص"}">${r?place.get(t.id):""}</i>
-<span class="body"><span class="name">${bdi(t.name)}</span>${under(t)}${dueLine(t)}</span>
-${tab==="pri"?"":`<span class="hrs" data-live="${id}">${time(worked(t))}</span>`}</button>${tab==="pri"?`<i class="grip" data-grip="${id}" role="img" aria-label="اسحب لتغيير الترتيب"></i>`:""}
-${on?`<div class="more">${t.from?`<p>من <strong>${bdi(t.from)}</strong></p>`:""}<p>${r?"لسه شغّال":"خلص "+(t.start===t.end?"في نفس اليوم":fmt(t.end))}</p>${t.due?`<p>معاد التسليم ${fmt(t.due)}</p>`:""}${worklog(t)}${t.note?`<div class="note" dir="${/[\u0600-\u06ff]/.test(t.note)?"rtl":"auto"}">${esc(t.note)}</div>`:""}
-<div class="quick">${r?`<button class="fin wide" data-tick="${id}">${t.timer?"إيقاف العد":"ابدأ العد"}</button><button data-fin="${id}">خلصت النهارده</button><button data-plus="${id}">زوّد ساعة</button>`:""}${r&&place.get(t.id)>1?`<button data-top="${id}">خليه الأول</button>`:""}<button data-edit="${id}">تعديل</button></div></div>`:""}</li>`;
+function agenda(r){
+  const l=[];
+  if(r.n.length)l.push("حفظ: "+r.n.map(u=>"ص "+u[0]+" ("+E.ayat(u[0])+")").join("، "));else l.push(KIND[r.k]);
+  if(r.r.length)l.push("القريب: ص "+E.range(r.r));
+  if(r.f.length)l.push("البعيد: ص "+E.range(r.f));
+  return l.join("\n");
 }
-// What the timer measured, added up per day.
-function worklog(t){
-  const d=new Map();
-  (t.log||[]).forEach(([a,b])=>{const x=new Date(a),k=x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate());d.set(k,(d.get(k)||0)+(b-a)/36e5)});
-  return d.size?`<p>حساب العداد:</p>`+[...d].map(([k,h])=>`<p class="lg"><span>${fmt(k)}</span><span>${h*60<1?"أقل من دقيقة":time(h)}</span></p>`).join(""):"";
+const parts=r=>[r.n.length&&"n",r.r.length&&"r",r.f.length&&"f"].filter(Boolean);
+const tick=(d,p)=>!!(S.ticks[d]&&S.ticks[d][p]);
+const state=r=>{const p=parts(r),k=p.filter(x=>tick(r.d,x)).length;return !p.length?"":k===p.length?"on":k?"half":""};
+/* Everything memorized so far, in the order it happened, and pages stopped halfway. */
+function known(){
+  const out=[],set=new Set(),half=new Set(S.half),put=p=>{if(!set.has(p)){set.add(p);out.push(p)}half.delete(p)};
+  S.base.forEach(put);
+  for(const r of plan)if(r.n.length&&tick(r.d,"n"))for(const [p,h] of r.n)h===1?set.has(p)||half.add(p):put(p);
+  return {pages:out,half:[...half]};
 }
-function tick(t){
-  const old=db.tasks;
-  if(t.timer){
-    const ms=since(t);
-    if(commit(old.map(x=>x.id===t.id?stopped(x):x)))toast(ms<6e4?"العداد وقف، أقل من دقيقة":"العداد وقف واتضاف "+plainTime(ms/36e5),()=>commit(old));
-  }else{
-    const other=old.find(x=>x.timer);
-    if(commit(old.map(x=>x.id===t.id?{...x,timer:Date.now(),updated:Date.now()}:stopped(x))))toast(other?"العداد بدأ هنا، ووقف في «"+other.name+"»":"العداد بدأ",()=>commit(old));
-  }
+const lateRows=()=>{const t=today();return plan.filter(r=>r.d<t&&r.d>=S.anchor&&r.n.length&&!tick(r.d,"n"))};
+const lastNew=p=>{let d="";for(const r of p)if(r.n.length)d=r.d;return d};
+
+/* Rebuild the plan from today (or the start day) without touching what is behind. */
+function replanned(cfg){
+  const k=known(),t=today(),r=plan[idx.get(t)];
+  let a=r&&tick(t,"n")?add(t,1):t;
+  const begun=S.past.length||plan.some(x=>x.d<t)||k.pages.length>S.base.length;
+  if(cfg.start>a&&!begun)a=cfg.start;
+  else if(S.anchor>a&&begun)a=S.anchor;
+  const pre=new Set(cfg.pre.flatMap(E.juzPages)),old=new Set((S.cfg.pre||[]).flatMap(E.juzPages));
+  const done=new Set(plan.filter(x=>tick(x.d,"n")).flatMap(x=>x.n.filter(u=>u[1]!==1).map(u=>u[0])));
+  const mine=k.pages.filter(p=>!old.has(p)||done.has(p)||pre.has(p)),have=new Set(mine);
+  const base=E.ORDER.filter(p=>pre.has(p)&&!have.has(p)).concat(mine);
+  const past=plan.filter(x=>x.d<a).map(({z,...x})=>x);
+  const at=plan[idx.get(a)];
+  const n={...S,cfg,anchor:a,base,half:k.half,past,carry:begun&&at&&at.z||{}};
+  n.ticks={};for(const d in S.ticks)if(d<a)n.ticks[d]=S.ticks[d];
+  return n;
 }
-const plainTime=h=>time(h).replace(/<[^>]*>/g,"");
-$("cStop").onclick=()=>{const t=db.tasks.find(x=>x.timer);if(t)tick(t)};
-let lastMin=0;
-function beat(){
-  const c=db.tasks.find(t=>t.timer);if(!c)return;
-  $("cTime").textContent=clock(since(c));
-  const m=Math.floor(worked(c)*60);
-  if(m!==lastMin){lastMin=m;const e=[...document.querySelectorAll("[data-live]")].find(x=>x.dataset.live===c.id);if(e)e.innerHTML=time(worked(c))}
+function commit(cfg,msg){
+  const n=replanned(cfg);delete n.undo;delete n.agenda;
+  const {undo,agenda:_,notes,...old}=S;
+  n.undo=old;S=n;draft=null;build();cur=null;month=null;save();draw();toast(msg);
 }
-setInterval(beat,1000);
-const patch=(id,p)=>commit(db.tasks.map(t=>t.id===id?{...t,...p,updated:Date.now()}:t));
-const putBack=old=>()=>commit(db.tasks.some(t=>t.id===old.id)?db.tasks.map(t=>t.id===old.id?old:t):[...db.tasks,old]);
-$("list").onclick=e=>{
-  const b=e.target.closest("button");if(!b)return;
-  const id=b.dataset.id||b.dataset.plus||b.dataset.fin||b.dataset.edit||b.dataset.tick||b.dataset.top,t=db.tasks.find(x=>x.id===id);if(!t)return;
-  if(b.dataset.id){shown=shown===id?"":id;render()}
-  else if(b.dataset.edit)openForm(t);
-  else if(b.dataset.tick)tick(t);
-  else if(b.dataset.top)moveAfter(id,null);
-  else if(b.dataset.plus){if(patch(id,{hours:t.hours+1}))toast("زادت ساعة",putBack(t))}
-  else{const d=today();if(t.start>d)return openForm(t);if(commit(db.tasks.map(x=>x.id===id?{...stopped(x),end:d,updated:Date.now()}:x)))toast("التاسك اتقفل بتاريخ النهارده",putBack(t))}
+
+/* ---------- screens ---------- */
+const TABS=[["today","اليوم"],["list","الجدول"],["suras","السور"],["plan","الخطة"]];
+function draw(){
+  $("nav").innerHTML=TABS.map(([k,t])=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':""}>${t}</button>`).join("");
+  $("m").innerHTML={today:vToday,list:vList,suras:vSuras,plan:vPlan}[tab]();
+  drawApply();
+}
+function vToday(){
+  const t=today(),first=plan[0].d,last=plan[plan.length-1].d;
+  if(!cur||!idx.has(cur))cur=t<first?first:t>last?last:t;
+  const r=plan[idx.get(cur)],i=idx.get(cur),k=known().pages.length,late=lateRows();
+  const box=(p,title,ps,extra="")=>ps.length?`<div class="row" style="padding:6px 0"><button class="chk" role="checkbox" aria-checked="${tick(r.d,p)}" aria-label="${title}" data-tick="${p}"><i></i></button><div class="sp"><b>${title}</b><p>ص ${E.range(ps)}</p>${extra}</div></div>`:"";
+  let h=`<div class="row"><button class="btn2" data-go="-1" aria-label="اليوم السابق" ${i?"":"disabled style='opacity:.4'"}>السابق</button><div class="sp" style="text-align:center"><h1>${WD[E.wd(E.day(r.d))]}</h1><p class="mut">${fmt(r.d)}${r.d===t?" (النهارده)":""}</p></div><button class="btn2" data-go="1" aria-label="اليوم التالي" ${i<plan.length-1?"":"disabled style='opacity:.4'"}>التالي</button></div>`;
+  if(cur!==t&&idx.has(t))h+=`<p style="text-align:center"><button data-day="${t}" style="color:var(--main);font-weight:700">ارجع للنهارده</button></p>`;
+  if(newer)h+=`<div class="card row"><p class="sp">فيه نسخة جديدة من التطبيق (${esc(newer)})</p><button class="btn" data-a="update">نزّلها</button></div>`;
+  if(t<first)h+=`<div class="card"><b>الخطة تبدأ بعد ${days(E.day(first)-E.day(t))}</b><p class="mut">ده ورد أول يوم. تقدر تغيّر البداية من صفحة الخطة.</p></div>`;
+  if(late.length&&r.d===t)h+=`<div class="card warn"><b>متأخر عليك ${pagesTxt(new Set(late.flatMap(x=>x.n.map(u=>u[0]))).size)}</b>
+    ${late.slice(0,5).map(x=>`<div class="row"><button class="chk" role="checkbox" aria-checked="false" aria-label="تم حفظ متأخر" data-late="${x.d}"><i></i></button><p class="sp">ص ${x.n.map(u=>u[0]).join("، ")}: ${esc(x.n.map(u=>E.ayat(u[0])).join("، "))}</p></div>`).join("")}
+    ${late.length>5?`<p class="mut">و${late.length-5} غيرهم في الجدول</p>`:""}
+    <button class="btn" data-a="spread" style="margin-top:8px">وزّع المتأخر على الأيام الجاية</button></div>`;
+  h+=`<div class="card"><span class="kind k-${r.k}">${KIND[r.k]}</span>`;
+  if(r.n.length)for(const u of r.n){const p=u[0],[s,a]=DATA.pages[p-1];
+    h+=`<div class="row" style="margin-top:10px"><div class="sp"><p class="big">${esc(E.ayat(p))}</p><p class="mut">صفحة ${p}${u[1]?(u[1]===1?"، النص الأول":"، النص التاني"):""} - الجزء ${E.juzOf(p)}</p></div>${u===r.n[0]?`<button class="chk" role="checkbox" aria-checked="${tick(r.d,"n")}" aria-label="تم الحفظ" data-tick="n"><i></i></button>`:""}</div>
+    <div class="links"><button class="btn2" data-url="https://quran.com/ar/page/${p}">المصحف</button><button class="btn2" data-url="https://quranenc.com/ar/browse/arabic_mokhtasar/${s}/${a}">اقرأ التفسير</button><button class="btn2" data-video="${p}">شوف التفسير</button></div>
+    ${PAGE_VIDEOS[p]?"":`<p class="mut" style="margin-top:6px">الفيديو بيفتح قائمة الجزء ${E.juzOf(p)}: اختار منها «${esc(E.ayat(p))}».</p>`}`}
+  else h+=`<p style="margin-top:8px">${HINT[r.k]}</p>`;
+  h+=`</div>`;
+  if(r.r.length||r.f.length)h+=`<div class="card">${box("r",r.k==="recite"?"تسميع":"مراجعة القريب",r.r)}${box("f",r.k==="final"?"الجزء "+E.juzOf(r.f[0]):"مراجعة البعيد",r.f)}</div>`;
+  if(r.n.length){const p=r.n[0][0];h+=`<div class="card"><label for="note"><b>المعنى بكلماتك</b></label><textarea id="note" data-note="${p}" placeholder="جملة واحدة تلخّص الصفحة">${esc(S.notes[p])}</textarea></div>`}
+  h+=`<div class="card"><div class="row"><b class="sp">${k} من 604 صفحة</b><span>${(k/6.04).toFixed(1)}%</span></div><div class="bar"><b style="width:${k/6.04}%"></b></div><p class="mut">${lastNew(plan)?"ختام الحفظ: "+fmt(lastNew(plan)):"تم الحفظ بفضل الله"}</p></div>`;
+  if(!S.remind.on)h+=`<div class="card row"><p class="sp">تذكير يومي بالورد</p><button class="btn2" data-a="remind">فعّله</button></div>`;
+  return h;
+}
+function vList(){
+  const t=today(),lo=plan[0].d.slice(0,7),hi=plan[plan.length-1].d.slice(0,7);
+  if(!month)month=t.slice(0,7)<lo?lo:t.slice(0,7)>hi?hi:t.slice(0,7);
+  const ms=[...new Set(plan.map(r=>r.d.slice(0,7)))],i=ms.indexOf(month);
+  const rs=plan.filter(r=>r.d.startsWith(month));
+  return `<h1>الجدول</h1><div class="row" style="margin-top:10px"><button class="btn2" data-m="${ms[i-1]||""}" ${i>0?"":"disabled style='opacity:.4'"}>السابق</button><select id="ms" class="sp btn2" aria-label="الشهر">${ms.map(m=>`<option value="${m}" ${m===month?"selected":""}>${MON[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("")}</select><button class="btn2" data-m="${ms[i+1]||""}" ${i<ms.length-1?"":"disabled style='opacity:.4'"}>التالي</button></div>
+  <div class="card" style="padding-block:4px">${rs.map(r=>`<button class="li" data-day="${r.d}"><span class="dn"><b>${+r.d.slice(8)}</b><span class="mut" style="font-size:12px">${WD[E.wd(E.day(r.d))].replace("ال","")}</span></span><span class="sp">${r.n.length?`<b>${esc(r.n.map(u=>E.ayat(u[0])).join("، "))}</b><br><span class="mut">صفحة ${r.n.map(u=>u[0]).join("، ")}</span>`:`<span class="kind k-${r.k}">${KIND[r.k]}</span>`}</span>${r.d===t?'<span class="mut">النهارده</span>':""}<span class="dot ${state(r)}"></span></button>`).join("")}</div>`;
+}
+function vSuras(){
+  const k=new Set(known().pages),when={};
+  for(const r of plan)for(const u of r.n)when[u[0]]=when[u[0]]||r.d;
+  const L=DATA.surahs.map(([name,n,p,th],i)=>{const e=DATA.pages.reduce((m,x,j)=>x[0]<=i+1&&x[2]>=i+1?j+1:m,p),ps=[];for(let q=p;q<=e;q++)ps.push(q);
+    return {i,name,n,th,ps,o:E.ORDER.indexOf(p),done:ps.filter(q=>k.has(q)).length}}).sort((a,b)=>a.o-b.o||a.i-b.i);
+  const full=L.filter(s=>s.done===s.ps.length).length;
+  return `<h1>السور</h1><p class="mut">بترتيب الخطة. تم ${full} من 114 سورة. الموضوع لمحة سريعة، والمرجع هو التفسير.</p><div class="card" style="padding-block:4px">${L.map(s=>{const d=s.ps.map(q=>when[q]).filter(Boolean).sort(),notes=s.ps.filter(q=>S.notes[q]);
+    return `<button class="li" ${d.length?`data-day="${d[0]}"`:""}><span class="sp"><b>${s.name}</b> <span class="mut">${s.n} آية</span><br>${s.th}<br><span class="mut">${d.length?fmt(d[0])+(d[d.length-1]!==d[0]?" إلى "+fmt(d[d.length-1]):""):"محفوظة من قبل"}</span>${notes.map(q=>`<br><span style="color:var(--main)">ص ${q}: ${esc(S.notes[q])}</span>`).join("")}</span><span class="dot ${s.done===s.ps.length?"on":s.done?"half":""}"></span></button>`}).join("")}</div>`;
+}
+const cfg=()=>draft||S.cfg;
+function vPlan(){
+  const c=cfg(),t=today(),end=plan[plan.length-1].d,ln=lastNew(plan);
+  const cnt={};plan.forEach(r=>cnt[r.k]=(cnt[r.k]||0)+1);
+  const seg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-set="${key}" data-v='${v}' aria-pressed="${JSON.stringify(c[key])===String(v)}">${l}</button>`).join("")}</div>`;
+  const horizon=draft?preview.end:end;
+  const br=c.breaks.filter(b=>b.to>=t&&b.from<=horizon).sort((a,b)=>a.from<b.from?-1:1);
+  const begun=plan[0].d<t||known().pages.length>S.cfg.pre.flatMap(E.juzPages).length;
+  return `<h1>الخطة</h1>
+  <div class="card"><b>${plan.length} يوم</b><p>من ${fmt(plan[0].d)} إلى ${fmt(end)}</p><p>${ln?"ختام الحفظ: "+fmt(ln):""}</p><p class="mut">${Object.keys(KIND).filter(k=>cnt[k]).map(k=>KIND[k]+" "+cnt[k]).join("، ")}</p></div>
+  ${S.undo?`<p style="margin-top:8px"><button class="btn2" data-a="undo">رجّع آخر تعديل</button></p>`:""}
+  <h2>عدّل الخطة</h2><p class="mut">أي تغيير بيعيد ترتيب الأيام الجاية بس. اللي حفظته محفوظ.</p>
+  <div class="card">
+    <div class="set"><b>الحفظ الجديد في اليوم</b>${seg("pace",[[.5,"نص صفحة"],[1,"صفحة"],[2,"صفحتين"]])}</div>
+    <div class="set"><b>أيام الحفظ الجديد</b><div class="seg">${[6,0,1,2,3,4,5].map(d=>`<button data-wd="${d}" aria-pressed="${c.days.includes(d)}">${WD[d]}</button>`).join("")}</div></div>
+    <div class="set"><b>مراجعة القريب كل يوم</b>${seg("near",[[5,"5 صفحات"],[10,"10"],[20,"20"]])}</div>
+    <div class="set"><b>أقصى مراجعة للبعيد في اليوم</b>${seg("far",[[10,"10 صفحات"],[20,"20"],[30,"30"]])}</div>
+    <div class="set"><b>أسبوع تثبيت كل 60 صفحة</b>${seg("firm",[[true,"أيوه"],[false,"لأ"]])}</div>
+    ${begun?"":`<div class="set"><label for="start"><b>بداية الخطة</b></label><input type="date" id="start" min="${t}" value="${c.start}"></div>`}
+  </div>
+  <h2>التوقفات</h2><p class="mut">أيام من غير حفظ جديد. عدّل التاريخ أو احذف، ولو حصل ظرف ضيفه.</p>
+  <div class="card">${br.map(b=>`<div class="set"><div class="row"><div class="sp"><b>${BN[b.t]}</b><p class="mut">${fmt(b.from)} إلى ${fmt(b.to)} (${days(E.day(b.to)-E.day(b.from)+1)})</p></div><button class="btn2" data-edit="${b.id}" aria-expanded="${editing===b.id}">${editing===b.id?"تم":"عدّل"}</button></div>${editing!==b.id?"":`<div class="row" style="flex-wrap:wrap;margin-top:8px"><input type="date" aria-label="من" data-b="${b.id}" data-f="from" value="${b.from}"><span>إلى</span><input type="date" aria-label="إلى" data-b="${b.id}" data-f="to" value="${b.to}"></div><button data-del="${b.id}" style="color:var(--warn);font-weight:700">احذف التوقف ده</button>`}</div>`).join("")||"<p>مفيش توقفات جاية</p>"}
+  ${adding?`<div class="set"><b>ظرف جديد</b><div class="row" style="flex-wrap:wrap"><input type="date" id="zf" aria-label="من" min="${t}" value="${t}"><span>إلى</span><input type="date" id="zt" aria-label="إلى" min="${t}" value="${add(t,6)}"></div><div class="row" style="margin-top:8px"><button class="btn" data-a="addz">ضيفه</button><button class="btn2" data-a="noadd">إلغاء</button></div></div>`:`<p style="margin-top:10px"><button class="btn" data-a="add">عندي ظرف</button></p>`}</div>
+  <h2>حافظ من قبل</h2><p class="mut">علّم الأجزاء اللي حافظها، وهتدخل في المراجعة بدل الحفظ.</p>
+  <div class="card juz">${Array.from({length:30},(_,i)=>`<button class="btn2" style="${c.pre.includes(i+1)?"background:var(--main);color:#fff;":""}padding:4px" data-juz="${i+1}" aria-pressed="${c.pre.includes(i+1)}" aria-label="الجزء ${i+1}">${i+1}</button>`).join("")}</div>
+  <h2>التذكير اليومي</h2><div class="card row" style="flex-wrap:wrap"><input type="time" id="rt" aria-label="وقت التذكير" value="${S.remind.time}"><span class="sp"></span><button class="${S.remind.on?"btn2":"btn"}" data-a="${S.remind.on?"unremind":"remind"}">${S.remind.on?"وقّفه":"فعّله"}</button>${S.remind.on&&!N.canNotify()?`<p class="warn" style="width:100%;border-radius:10px;padding:8px 10px">الإشعارات مقفولة. <button data-a="nset" style="font-weight:700;text-decoration:underline">افتح الإعدادات</button></p>`:""}</div>
+  <h2>البيانات والتحديث</h2><div class="card"><div class="row" style="flex-wrap:wrap"><button class="btn2" data-a="export">احفظ نسخة</button><button class="btn2" data-a="import">رجّع نسخة</button><button class="btn2" data-a="check">فيه تحديث؟</button></div><p class="mut" style="margin-top:8px">النسخة ${esc(N.version())}. التحديث بينزل فوقها وتقدمك بيفضل زي ما هو.</p></div>
+  <p class="mut" style="margin-top:16px">المصحف من quran.com، والتفسير المكتوب «المختصر في التفسير» من quranenc.com، والمرئي من قناة «القرآن الكريم وتفسيره» على يوتيوب.</p><div style="height:${draft?120:0}px"></div>`;
+}
+let preview={};
+function setDraft(c){
+  if(JSON.stringify(c)===JSON.stringify(S.cfg)){draft=null;keep(draw);return}
+  draft=c;const n=replanned(c),rows=n.past.concat(E.generate(c,n.anchor,n.base,n.half,n.carry));
+  preview={end:rows[rows.length-1].d,ln:lastNew(rows)};keep(draw);
+}
+const keep=f=>{const y=scrollY;f();scrollTo(0,y)};
+function drawApply(){
+  const a=$("ap");a.hidden=!(draft&&tab==="plan");if(a.hidden)return;
+  const o=lastNew(plan),n=preview.ln,df=o&&n?E.day(n)-E.day(o):0;
+  a.innerHTML=`<div class="in"><p>${n?"ختام الحفظ هيبقى <b>"+fmt(n)+"</b>":"الحفظ كله تم"}${df?" ("+(df>0?"أبعد بـ ":"أقرب بـ ")+days(Math.abs(df))+")":" (نفس المعاد)"}</p><div class="row" style="margin-top:8px"><button class="btn sp" data-a="apply">طبّق</button><button class="btn2 sp" data-a="cancel">إلغاء</button></div></div>`;
+}
+const copy=()=>JSON.parse(JSON.stringify(cfg()));
+let tt;function toast(s){const e=$("toast");e.textContent=s;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500)}
+
+/* ---------- actions ---------- */
+let newer="",asked=false;
+const ACT={
+  spread(){commit(S.cfg,"المتأخر اتوزّع على الأيام الجاية")},
+  apply(){commit(draft,"الخطة اتعدلت")},
+  cancel(){draft=null;keep(draw)},
+  undo(){const u=S.undo,notes=S.notes;S=migrate({...u,notes});build();cur=month=draft=null;save();draw();toast("رجعت الخطة زي ما كانت")},
+  add(){adding=true;keep(draw)},noadd(){adding=false;keep(draw)},
+  addz(){const f=$("zf").value,t=$("zt").value;if(!f||!t||t<f)return toast("راجع التاريخ: النهاية لازم تكون بعد البداية");const c=copy();c.breaks.push({id:"u"+Date.now(),t:"z",from:f,to:t});adding=false;setDraft(c)},
+  remind(){S.remind.on=true;save();if(!N.canNotify())N.askNotify();keep(draw);toast("التذكير كل يوم الساعة "+S.remind.time)},
+  unremind(){S.remind.on=false;save();keep(draw)},
+  nset(){N.notifySettings()},
+  export(){const {agenda:_,...x}=S;N.exportFile(JSON.stringify(x),"hifz-"+today()+".json")},
+  import(){N.importFile()},check(){asked=true;N.checkUpdate()},update(){N.downloadUpdate()}
 };
-/* Dragging a task by its grip. The others slide aside; nothing is saved until it is let go. */
-let drag=null;
-$("list").addEventListener("pointerdown",e=>{
-  const g=e.target.closest(".grip");if(!g||drag)return;
-  e.preventDefault();
-  const li=g.closest("li"),all=[...$("queue").children],y=scrollY;
-  drag={id:g.dataset.grip,li,from:all.indexOf(li),to:all.indexOf(li),y0:e.clientY+y,y:e.clientY,h:li.offsetHeight,
-    box:all.map(x=>{const b=x.getBoundingClientRect();return{x,mid:b.top+y+b.height/2,id:x.querySelector("[data-id]").dataset.id}})};
-  g.setPointerCapture(e.pointerId);li.classList.add("drag");$("queue").classList.add("sorting");
-  drag.loop=setInterval(()=>{
-    const v=drag.y<90?-9:drag.y>innerHeight-$("addBar").offsetHeight-50?9:0;if(v){scrollBy(0,v);slide()}
-  },16);
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
+  if(d.tab){if(d.tab==="today")cur=null;tab=d.tab;draw();scrollTo(0,0)}
+  else if(d.a)ACT[d.a]();
+  else if(d.go){cur=add(cur,+d.go);draw();scrollTo(0,0)}
+  else if(d.day){cur=d.day;tab="today";draw();scrollTo(0,0)}
+  else if(d.m){month=d.m;draw();scrollTo(0,0)}
+  else if(d.tick||d.late){const day=d.late||cur,p=d.late?"n":d.tick,o=S.ticks[day]=S.ticks[day]||{};
+    delete S.undo;if(o[p])delete o[p];else o[p]=1;if(!Object.keys(o).length)delete S.ticks[day];save();keep(draw);
+    const r=plan[idx.get(day)];if(o[p]&&day===today()&&state(r)==="on")toast("ورد اليوم خلص، تقبّل الله")}
+  else if(d.url)N.openUrl(d.url);
+  else if(d.video){const p=+d.video,l="https://www.youtube.com/";N.openUrl(PAGE_VIDEOS[p]?l+"watch?v="+PAGE_VIDEOS[p]:l+"playlist?list="+JUZ_LISTS[E.juzOf(p)])}
+  else if(d.set){const c=copy();c[d.set]=JSON.parse(d.v);setDraft(c)}
+  else if(d.wd){const c=copy(),w=+d.wd;c.days=c.days.includes(w)?c.days.filter(x=>x!==w):[6,0,1,2,3,4,5].filter(x=>x===w||c.days.includes(x));if(!c.days.length)return toast("لازم يوم حفظ واحد على الأقل");setDraft(c)}
+  else if(d.juz){const c=copy(),j=+d.juz;c.pre=c.pre.includes(j)?c.pre.filter(x=>x!==j):c.pre.concat(j).sort((a,b)=>a-b);setDraft(c)}
+  else if(d.edit){editing=editing===d.edit?"":d.edit;keep(draw)}
+  else if(d.del){const c=copy();c.breaks=c.breaks.filter(x=>x.id!==d.del);setDraft(c)}
 });
-function slide(){
-  const d=drag,dy=d.y+scrollY-d.y0,mid=d.box[d.from].mid+dy;
-  d.li.style.transform=`translateY(${dy}px)`;
-  d.to=d.box.filter((b,i)=>i!==d.from&&b.mid<mid).length;
-  d.box.forEach((b,i)=>{if(i!==d.from)b.x.style.transform=i>d.from&&i<=d.to?`translateY(${-d.h}px)`:i<d.from&&i>=d.to?`translateY(${d.h}px)`:""});
-}
-$("list").addEventListener("pointermove",e=>{if(drag){drag.y=e.clientY;slide()}});
-function drop(save){
-  if(!drag)return;
-  const d=drag;clearInterval(d.loop);drag=null;
-  const rest=d.box.filter((b,i)=>i!==d.from);
-  if(!save||d.to===d.from)return render();
-  // With a search on, "first" means ahead of the next task shown, not of the hidden ones.
-  if(d.to>0)return moveAfter(d.id,rest[d.to-1].id);
-  const q=queue().map(t=>t.id).filter(x=>x!==d.id);moveAfter(d.id,q[q.indexOf(rest[0].id)-1]);
-}
-$("list").addEventListener("pointerup",()=>drop(true));
-$("list").addEventListener("pointercancel",()=>drop(false));
-$("tabs").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.tab;render()}};
-$("q").oninput=render;
-$("group").onclick=()=>{
-  if(tab!=="pri")return put({...db,group:byDay()?"station":"day"});
-  const old=db.tasks;if(commit(old.map(t=>({...t,rank:null}))))toast("التاسكات اترتبت بمعاد التسليم",()=>commit(old));
-};
-
-/* ---------- form ---------- */
-let editing=null,before="";
-const F=["name","station","from","start","due","end","note","hours","mins"];
-const snap=()=>JSON.stringify(F.map(k=>$(k).value));
-function openForm(t){
-  editing=t||null;
-  $("fTitle").textContent=t?"تعديل التاسك":"تاسك جديد";
-  const m=t?Math.floor(t.hours*60+.01):0,v={...(t||{start:today()}),hours:Math.floor(m/60)||"",mins:m%60||""};
-  F.forEach(k=>$(k).value=v[k]||"");$("cHint").hidden=!(t&&t.timer);
-  $("dHint").textContent="هيفكرك قبل معاد التسليم بيوم، ويومها، الساعة "+clockTime(db.remind)+".";
-  $("del").hidden=!t;errors();ends();suggest("station");suggest("from");
-  before=snap();$("form").hidden=false;$("form").scrollTop=0;$("toast").hidden=true;
-}
-function errors(name,date,hours){
-  $("eName").hidden=!name;$("name").classList.toggle("bad",!!name);
-  $("eDate").hidden=!date;$("eDate").textContent=date||"";$("end").classList.toggle("bad",/الانتهاء/.test(date||""));$("due").classList.toggle("bad",/التسليم/.test(date||""));
-  $("eHours").hidden=!hours;["hours","mins"].forEach(k=>$(k).classList.toggle("bad",!!hours));
-}
-function ends(){$("noEnd").textContent=$("end").value?"لسه ما خلصش، شيل تاريخ الانتهاء":"سيب تاريخ الانتهاء فاضي لو لسه شغّال"; $("noEnd").disabled=!$("end").value;$("noEnd").style.color=$("end").value?"":"var(--mu)"}
-$("end").oninput=$("end").onchange=ends;
-$("noEnd").onclick=()=>{$("end").value="";ends()};
-function suggest(k){
-  const v=plain($(k).value),seen=new Map();
-  [...db.tasks].sort((a,b)=>b.updated-a.updated).forEach(t=>{const p=plain(t[k]);if(p&&p!==v&&p.includes(v)&&!seen.has(p))seen.set(p,t[k])});
-  const box=document.querySelector(`.sug[data-for=${k}]`),vals=[...seen.values()].slice(0,8);
-  box.hidden=!vals.length;box.innerHTML=vals.map(x=>`<button type="button">${bdi(x)}</button>`).join("");
-}
-document.querySelectorAll(".sug").forEach(b=>{const k=b.dataset.for;$(k).oninput=()=>suggest(k);b.onclick=e=>{const c=e.target.closest("button");if(c){$(k).value=c.textContent;suggest(k)}}});
-document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const v=Math.max(0,(parseFloat(western($("hours").value))||0)+ +b.dataset.h);$("hours").value=num(v)});
-$("save").onclick=()=>{
-  const v=Object.fromEntries(F.map(k=>[k,$(k).value.trim()])),h=western(v.hours),m=western(v.mins);
-  const eN=!v.name,eD=v.end&&v.start&&v.end<v.start?"تاريخ الانتهاء قبل تاريخ البدء":v.due&&v.start&&v.due<v.start?"معاد التسليم قبل تاريخ البدء":"",eH=(h!==""&&!/^(\d+\.?\d*|\.\d+)$/.test(h))||(m!==""&&!/^[0-5]?\d$/.test(m));
-  errors(eN,eD,eH);
-  if(eN||eD||eH){$(eN?"name":eD?"end":"hours").scrollIntoView({block:"center"});return}
-  const {mins,...p}=v;p.hours=(+h||0)+(+m||0)/60;
-  // Untouched hours keep their exact seconds; an end date also stops the timer.
-  if(editing&&JSON.stringify([$("hours").value,$("mins").value])===JSON.stringify(JSON.parse(before).slice(-2)))p.hours=editing.hours;
-  const ok=editing?commit(db.tasks.map(t=>{if(t.id!==editing.id)return t;const n={...t,...p,updated:Date.now()};return n.end?stopped(n):n})):commit([...db.tasks,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),...p,created:Date.now(),updated:Date.now(),timer:0,log:[]}]);
-  if(ok){$("form").hidden=true;toast("التاسك اتحفظ");if(p.due&&!p.end&&!N.canNotify())N.askNotify()}
-};
-$("del").onclick=()=>{const t=editing;if(commit(db.tasks.filter(x=>x.id!==t.id))){$("form").hidden=true;toast("التاسك اتمسح",putBack(t))}};
-function closeForm(){if(snap()!==before&&!confirm("تقفل من غير ما تحفظ؟"))return;$("form").hidden=true}
-$("fClose").onclick=closeForm;
-$("add").onclick=()=>openForm();
-
-/* ---------- settings, backup, update ---------- */
-let asked=false;
-$("goSet").onclick=()=>{$("remind").value=db.remind;notifyState();$("settings").hidden=false};
-function notifyState(){const on=N.canNotify();$("nOff").hidden=$("nOn").hidden=on;$("nTest").hidden=!on}
-$("remind").onchange=()=>{const v=$("remind").value;if(!v){$("remind").value=db.remind;return}if(v!==db.remind&&put({...db,remind:v}))toast("التذكير بقى الساعة "+clockTime(v))};
-let wantOn=false;
-$("nOn").onclick=()=>{wantOn=true;N.askNotify()};
-$("nTest").onclick=()=>{N.testReminder();toast("اقفل التطبيق، وهيوصلك إشعار بعد دقيقة")};
-function onNotify(r){
-  notifyState();
-  if(!r&&wantOn)N.notifySettings();   // already refused before: only the phone's own page can turn it on
-  else if(!r)toast("الإشعارات مقفولة، فمش هيوصلك تذكير. تقدر تشغّلها من الإعدادات.");
-  wantOn=false;
-}
-function showTask(id){
-  const t=db.tasks.find(x=>x.id===id);if(!t)return;
-  $("settings").hidden=true;$("q").value="";tab="all";shown=id;render();
-  const e=[...document.querySelectorAll("[data-id]")].find(x=>x.dataset.id===id);if(e)e.scrollIntoView({block:"center"});
-}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!drag){render();notifyState()}});
-$("sClose").onclick=()=>{$("settings").hidden=true};
-$("verTxt").textContent="النسخة اللي عندك "+N.version()+". التحديث بينزل فوقها والتاسكات بتفضل زي ما هي.";
-$("chk").onclick=()=>{asked=true;$("chk").textContent="بيدوّر…";N.checkUpdate()};
-$("dl").onclick=$("update").onclick=()=>N.downloadUpdate();
-$("exp").onclick=()=>{if(!db.tasks.length)return toast("مفيش تاسكات تتحفظ لسه");N.exportFile(JSON.stringify(db,null,1),"TaskTracker-"+today()+".json")};
-$("imp").onclick=()=>N.importFile();
-function onUpdate(v){
-  $("chk").textContent="شوف لو فيه تحديث";
-  const has=v&&v!=="error";
-  $("update").hidden=$("dl").hidden=!has;
-  if(has)$("updTxt").textContent="فيه نسخة جديدة "+v;
-  if(asked&&!has)toast(v?"ما قدرتش أوصل للتحديثات. اتأكد من النت وجرّب تاني.":"عندك آخر نسخة");
-  asked=false;
-}
-function onExported(r){toast(r?"النسخة الاحتياطية اتحفظت":"النسخة ما اتحفظتش. جرّب مكان تاني.")}
-function onNoApp(){toast("مفيش تطبيق على الموبايل يفتح ده")}
-function onImport(s){
-  const d=parse(s);if(!d)return toast("الملف ده مش نسخة احتياطية من Task Tracker");
-  const old=db.tasks,m=new Map(old.map(t=>[t.id,t]));let n=0;
-  d.tasks.forEach(t=>{const c=m.get(t.id);if(!c||t.updated>c.updated){m.set(t.id,{...t,timer:0});n++}});
-  if(!n)return toast("كل التاسكات اللي في الملف موجودة عندك");
-  if(commit([...m.values()]))toast("رجع من النسخة "+n+" تاسك",()=>commit(old));
-}
-function onBack(){
-  if(!$("form").hidden){closeForm();return true}
-  if(!$("settings").hidden){$("settings").hidden=true;return true}
-  if($("q").value||tab!=="all"){$("q").value="";tab="all";render();return true}
-  return false;
-}
-render();
-showTask(N.openedTask());
-N.checkUpdate();
-</script>
-</body>
-</html>
+document.addEventListener("change",e=>{
+  const t=e.target,d=t.dataset;
+  if(t.id==="ms"){month=t.value;draw()}
+  else if(t.id==="rt"&&t.value){S.remind.time=t.value;save()}
+  else if(t.id==="start"&&t.value){const c=copy();c.start=t.value<today()?today():t.value;setDraft(c)}
+  else if(d.b&&t.value){const c=copy(),b=c.breaks.find(x=>x.id===d.b);b[d.f]=t.value;if(b.to<b.from){toast("النهاية لازم تكون بعد البداية");return keep(draw)}setDraft(c)}
+});
+let nt;document.addEventListener("input",e=>{const p=e.target.dataset.note;if(!p)return;const v=e.target.value;if(v.trim())S.notes[p]=v;else delete S.notes[p];clearTimeout(nt);nt=setTimeout(save,400)});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(nt);save()}else if(seen!==today()){seen=today();cur=null;draw()}});
+let seen=today();
+window.onBack=()=>{if(draft){ACT.cancel();return true}if(tab!=="today"){tab="today";cur=null;draw();return true}if(cur!==today()&&idx.has(today())){cur=null;draw();return true}return false};
+window.onUpdate=v=>{if(v==="error"){if(asked)toast("مافيش اتصال دلوقتي، جرّب بعدين")}else{newer=v;if(v)keep(draw);if(asked)toast(v?"فيه نسخة جديدة "+v+"، افتح صفحة اليوم ونزّلها":"عندك آخر نسخة")}asked=false};
+window.onNotify=()=>keep(draw);
+window.onExported=v=>toast(v?"النسخة اتحفظت":"الحفظ مانجحش");
+window.onImport=v=>{let s=null;try{s=migrate(JSON.parse(v))}catch(e){}if(!s||!s.anchor)return toast("الملف ده مش نسخة من التطبيق");const old=S;try{S=s;build();if(!plan.length)throw 0}catch(e){S=old;build();return toast("الملف ده مش نسخة من التطبيق")}cur=month=draft=null;save();draw();toast("النسخة رجعت")};
+window.onNoApp=()=>toast("مفيش تطبيق يفتح ده على الموبايل");
+build();save();draw();N.checkUpdate();
+</script></body></html>

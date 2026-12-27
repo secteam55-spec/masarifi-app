@@ -1,8 +1,9 @@
-"""Drives the real app on an emulator: add a task in the published version, install the new one over it, expect the task to survive."""
+"""Drives the real app on an emulator: progress must survive an update, and the daily reminder must arrive with the app closed."""
 import datetime, json, re, subprocess, sys, time
 
-PKG = "com.tasktracker.app"
+PKG = "com.hifz.app"
 OLD, NEW = sys.argv[1:3]
+FILE = f"/data/data/{PKG}/files/hifz.json"
 
 
 def adb(*a):
@@ -10,10 +11,8 @@ def adb(*a):
 
 
 def diagnose():
-    print("== exits", adb("shell", "dumpsys", "activity", "exit-info", PKG)[:5000])
     print("== crashes", adb("logcat", "-d", "-b", "crash")[-5000:])
-    log = adb("logcat", "-d").splitlines()
-    print("== app", "\n".join([l for l in log if "tasktracker" in l][-60:]))
+    print("== app", "\n".join([l for l in adb("logcat", "-d").splitlines() if "hifz" in l or "chromium" in l][-60:]))
 
 
 def dump():
@@ -45,95 +44,53 @@ def launch():
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
 
 
+def data():
+    return json.loads(adb("shell", "cat", FILE))
+
+
+adb("root")
+adb("wait-for-device")
+time.sleep(3)
 print(adb("install", OLD))
 launch()
-tap('text="تاسك جديد"')
-tap('resource-id="name"')
-adb("shell", "input", "text", "SmokeTask")
-time.sleep(1)
-tap('text="حفظ التاسك"')
-find('text="[^"]*SmokeTask')
-
+find('text="الفاتحة 1 - 7"')
+tap('text="تم الحفظ"|content-desc="تم الحفظ"')
+assert data()["ticks"], data()["ticks"]
 adb("shell", "am", "force-stop", PKG)
 out = adb("install", "-r", NEW)
 print(out)
 assert "Success" in out
 launch()
-find('text="[^"]*SmokeTask')
-find('text="[^"]*استلمته النهارده')
-print("task survived the update")
+find('text="1 من 604 صفحة"')
+print("progress survived the update")
 
-# Opening right after an update must hold up every time.
-for i in range(5):
-    adb("install", "-r", NEW)
-    launch()
-    tap('text="[^"]*SmokeTask')
-    find('text="ابدأ العد"', tries=4)
-    print("opened after update", i + 1)
-adb("shell", "am", "force-stop", PKG)
-launch()
+tap('text="الخطة"')
+find('text="[^"]*من 16 يناير 2027 إلى 9 مايو 2030')
+print("plan is the agreed one")
 
-# The timer must keep counting while the app is closed.
-tap('text="[^"]*SmokeTask')
-tap('text="ابدأ العد"')
-find('text="إيقاف العد"')
-adb("shell", "am", "force-stop", PKG)
-time.sleep(62)
-launch()
-tap('text="إيقاف العد"')
-find('text="[^"]*حساب العداد|text="[^"]*اتضاف')
-find('text="[^"]*دقيقة')
-print("timer counted while closed")
-
-# Priority: drag the first task below the second with a finger.
-tap('text="تاسك جديد"')
-tap('resource-id="name"')
-adb("shell", "input", "text", "SecondTask")
-time.sleep(1)
-tap('text="حفظ التاسك"')
-tap('text="[^"]*الأولوية')
-find("اسحب لتغيير الترتيب")
-grips = [list(map(int, m)) for m in re.findall(r'<node[^>]*اسحب لتغيير الترتيب[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', dump())]
-assert len(grips) == 2, grips
-(x1, y1, x2, y2), low = grips
-adb("shell", "input", "swipe", *map(str, ((x1 + x2) // 2, (y1 + y2) // 2, (x1 + x2) // 2, low[3], 1500)))
-find('بقى رقم 2')
-print("dragged into a new order")
-
-# Reminders: the day before, then on the day, with the app's process gone.
-adb("root")
-adb("wait-for-device")
-time.sleep(3)
 adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
-FILE = f"/data/data/{PKG}/files/tasks.json"
-
-
-def remind(days, expect):
-    adb("shell", "am", "force-stop", PKG)
-    now = datetime.datetime.strptime(adb("shell", "date", "+%Y-%m-%dT%H:%M:%S").strip(), "%Y-%m-%dT%H:%M:%S")
-    at = now + datetime.timedelta(seconds=100)
-    db = json.loads(adb("shell", "cat", FILE))
-    assert db["tasks"][0]["hours"] > 0.016, db
-    db["remind"] = at.strftime("%H:%M")
-    db["tasks"][0]["due"] = (at.date() + datetime.timedelta(days=days)).isoformat()
-    json.dump(db, open("db.json", "w"))
-    adb("push", "db.json", "/data/local/tmp/db.json")
-    adb("shell", "cp", "/data/local/tmp/db.json", FILE)
-    launch()
-    find('text="[^"]*التسليم')
-    adb("shell", "input", "keyevent", "HOME")
-    time.sleep(2)
-    adb("shell", "am", "kill", PKG)
-    assert "tasks" in db and expect not in adb("shell", "dumpsys", "notification", "--noredact")
-    for _ in range(30):
-        time.sleep(5)
-        if expect in adb("shell", "dumpsys", "notification", "--noredact"):
-            print("reminder shown, days before:", days)
-            return
+adb("shell", "am", "force-stop", PKG)
+now = datetime.datetime.strptime(adb("shell", "date", "+%Y-%m-%dT%H:%M:%S").strip(), "%Y-%m-%dT%H:%M:%S")
+at = now + datetime.timedelta(seconds=100)
+db = data()
+db["remind"] = {"on": True, "time": at.strftime("%H:%M")}
+# Start the plan today so that today has a portion.
+db["cfg"]["start"] = db["anchor"] = at.date().isoformat()
+db["ticks"] = {}
+json.dump(db, open("db.json", "w"))
+adb("push", "db.json", "/data/local/tmp/db.json")
+adb("shell", "cp", "/data/local/tmp/db.json", FILE)
+launch()
+find('text="الفاتحة 1 - 7"')
+adb("shell", "input", "keyevent", "HOME")
+time.sleep(2)
+adb("shell", "am", "kill", PKG)
+for _ in range(30):
+    time.sleep(5)
+    if "ورد النهارده" in adb("shell", "dumpsys", "notification", "--noredact"):
+        print("reminder shown")
+        break
+else:
     print(adb("shell", "dumpsys", "alarm")[-3000:])
     diagnose()
     sys.exit("no reminder")
-
-
-remind(1, "المفروض يخلص بكره: SmokeTask")
-remind(0, "المفروض يخلص النهارده: SmokeTask")

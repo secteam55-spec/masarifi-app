@@ -1,9 +1,10 @@
-# Task Tracker
+# وِرد الحفظ
 
-تطبيق أندرويد لتسجيل تاسكات الشغل.
+تطبيق أندرويد لخطة حفظ القرآن الكريم: ورد كل يوم (حفظ جديد، مراجعة القريب، مراجعة البعيد)، والتفسير مقروء ومرئي.
 
-[تحميل التطبيق (APK)](https://github.com/secteam55-spec/masarifi-app/releases/download/task-tracker/TaskTracker.apk)
+[تحميل التطبيق (APK)](https://github.com/secteam55-spec/masarifi-app/releases/download/hifz/Hifz.apk)
 
-- أي push على فرع `task-tracker` بيبني نسخة جديدة، بيجرّبها على محاكي، وبعدين بينزّلها على نفس اللينك.
-- البيانات في `files/tasks.json` جوه التطبيق وبتفضل مع التحديث. ممنوع تغيير `applicationId` أو `app/app.keystore`.
+- أي push على فرع `hifz` بيختبر الخطة، ويبني نسخة، ويجرّبها على محاكي، وبعدين ينزّلها على نفس اللينك.
+- `engine.js`: حساب الخطة. `data.js`: صفحات مصحف المدينة ومواعيد رمضان والأعياد. `videos.js`: فيديوهات التفسير لكل صفحة.
+- التقدم في `files/hifz.json` جوه التطبيق وبيفضل مع التحديث. ممنوع تغيير `applicationId` أو `app/app.keystore`.
 - أي تغيير في شكل البيانات يتعمل في `migrate()` في `index.html`.

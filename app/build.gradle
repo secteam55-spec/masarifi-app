@@ -1,10 +1,10 @@
 plugins { id 'com.android.application' }
 def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
 android {
-    namespace 'com.tasktracker.app'
+    namespace 'com.hifz.app'
     compileSdk 34
     defaultConfig {
-        applicationId 'com.tasktracker.app'   // never change: Android keeps the data per id
+        applicationId 'com.hifz.app'   // never change: Android keeps the data per id
         minSdk 26
         targetSdk 34
         versionCode build
@@ -15,9 +15,9 @@ android {
         // signature, or Android refuses to install it over the previous version.
         app {
             storeFile file('app.keystore')
-            storePassword 'tasktracker'
+            storePassword 'hifzapp'
             keyAlias 'app'
-            keyPassword 'tasktracker'
+            keyPassword 'hifzapp'
         }
     }
     buildTypes { release { signingConfig signingConfigs.app } }
