@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+android {
+    namespace 'com.werdi.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.werdi.app'   // never change: Android keeps the data per id
+        minSdk 28
+        targetSdk 34
+        versionCode build
+        versionName "1.${build}"
+    }
+    signingConfigs {
+        // The key lives in the repo on purpose: every build must carry the same
+        // signature, or Android refuses to install it over the previous version.
+        app {
+            storeFile file('app.keystore')
+            storePassword 'werdiapp'
+            keyAlias 'app'
+            keyPassword 'werdiapp'
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.app } }
+    buildFeatures { buildConfig true }
+    lint { checkReleaseBuilds false }
+}
