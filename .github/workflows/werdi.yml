@@ -43,6 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "{\"code\":${GITHUB_RUN_NUMBER},\"name\":\"1.${GITHUB_RUN_NUMBER}\"}" > version.json
-          gh release view werdi >/dev/null 2>&1 || gh release create werdi --target werdi --latest=false --title "وِردي اليومي" --notes "آخر نسخة من تطبيق وِردي اليومي"
+          gh release view werdi >/dev/null 2>&1 || gh release create werdi --target werdi --latest=false --title "عاداتي" --notes "آخر نسخة من تطبيق عاداتي"
           gh release upload werdi Werdi.apk --clobber
           gh release upload werdi version.json --clobber
+          gh release edit werdi --title "عاداتي" --notes "آخر نسخة من تطبيق عاداتي"
