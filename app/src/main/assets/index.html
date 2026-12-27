@@ -83,7 +83,7 @@ function fromV1(s){
   const at=([p,h])=>h?half(p,h):E.byPage[p];
   s.base.forEach(p=>E.byPage[p].forEach(put));(s.half||[]).forEach(p=>half(p,1).forEach(put));
   if(begun)for(const r of rows)if(r.n.length&&s.ticks[r.d]&&s.ticks[r.d].n)r.n.flatMap(at).forEach(put);
-  const a=!begun?s.anchor:s.ticks[t]&&s.ticks[t].n?add(t,1):t,rev=l=>l.length?{p:[...l].sort((x,y)=>x-y),s:null}:null;
+  const a=!begun?s.anchor:s.ticks[t]&&s.ticks[t].n?add(t,1):t,rev=l=>l.length?{p:[...l].sort((x,y)=>x-y)}:null;
   s.past=begun?rows.filter(r=>r.d<a).map(r=>({d:r.d,k:r.k,n:r.n.flatMap(at),r:rev(r.r),f:rev(r.f)})):[];
   for(const d in s.ticks)if(!begun||d>=a)delete s.ticks[d];
   s.base=known;s.anchor=a;s.carry={};s.cfg.order="rev";s.v=2;delete s.half;delete s.undo;delete s.agenda;
@@ -104,8 +104,8 @@ function save(){
 function agenda(r){
   const l=[];
   if(r.n.length)l.push("حفظ: "+E.label(r.n)+" (ص "+E.range(E.pagesOf(r.n))+")");else l.push(KIND[r.k]);
-  if(r.r)l.push("القريب: ص "+E.range(r.r.p));
-  if(r.f)l.push("البعيد: ص "+E.range(r.f.p));
+  if(r.r)l.push((r.k==="recite"?"تسميع: ":"القريب: ")+E.names(r.r)+" (ص "+E.range(r.r.p)+")");
+  if(r.f)l.push((r.k==="final"?"المراجعة: ":"البعيد: ")+E.names(r.f)+" (ص "+E.range(r.f.p)+")");
   return l.join("\n");
 }
 const parts=r=>[r.n.length&&"n",r.r&&"r",r.f&&"f"].filter(Boolean);
@@ -154,7 +154,7 @@ function vToday(){
   const t=today(),first=plan[0].d,last=plan[plan.length-1].d;
   if(!cur||!idx.has(cur))cur=t<first?first:t>last?last:t;
   const r=plan[idx.get(cur)],i=idx.get(cur),k=E.total(known()),late=lateRows();
-  const box=(p,title,v)=>v?`<div class="row" style="padding:6px 0"><button class="chk" role="checkbox" aria-checked="${tick(r.d,p)}" aria-label="${title}" data-tick="${p}"><i></i></button><div class="sp"><b>${title}</b><p>ص ${E.range(v.p)}</p>${E.surahs(v)?`<p class="mut">${E.surahs(v)}</p>`:""}</div></div>`:"";
+  const box=(p,title,v)=>v?`<div class="row" style="padding:6px 0"><button class="chk" role="checkbox" aria-checked="${tick(r.d,p)}" aria-label="${title}" data-tick="${p}"><i></i></button><div class="sp"><b>${title}</b><p style="font-weight:700;color:var(--main)">${E.names(v)}</p><p class="mut">ص ${E.range(v.p)}</p></div></div>`:"";
   let h=`<div class="row"><button class="btn2" data-go="-1" aria-label="اليوم السابق" ${i?"":"disabled style='opacity:.4'"}>السابق</button><div class="sp" style="text-align:center"><h1>${WD[E.wd(E.day(r.d))]}</h1><p class="mut">${fmt(r.d)}${r.d===t?" (النهارده)":""}</p></div><button class="btn2" data-go="1" aria-label="اليوم التالي" ${i<plan.length-1?"":"disabled style='opacity:.4'"}>التالي</button></div>`;
   if(cur!==t&&idx.has(t))h+=`<p style="text-align:center"><button data-day="${t}" style="color:var(--main);font-weight:700">ارجع للنهارده</button></p>`;
   if(newer)h+=`<div class="card row"><p class="sp">فيه نسخة جديدة من التطبيق (${esc(newer)})</p><button class="btn" data-a="update">نزّلها</button></div>`;
@@ -173,7 +173,7 @@ function vToday(){
   }
   else h+=`<p style="margin-top:8px">${HINT[r.k]}</p>`;
   h+=`</div>`;
-  if(r.r||r.f)h+=`<div class="card">${box("r",r.k==="recite"?"تسميع":"مراجعة القريب",r.r)}${box("f",r.k==="final"?"الجزء "+E.juzOf(r.f.p[0]):"مراجعة البعيد",r.f)}</div>`;
+  if(r.r||r.f)h+=`<div class="card">${box("r",r.k==="recite"?"تسميع":"مراجعة القريب",r.r)}${box("f",r.k==="final"?"الجزء "+E.juzOf(r.f.p[r.f.p.length-1]):"مراجعة البعيد",r.f)}</div>`;
   if(r.n.length){const p=E.A[r.n[0]][3];h+=`<div class="card"><label for="note"><b>المعنى بكلماتك</b></label><textarea id="note" data-note="${p}" placeholder="جملة واحدة تلخّص الصفحة">${esc(S.notes[p])}</textarea></div>`}
   h+=`<div class="card"><div class="row"><b class="sp">${+k.toFixed(1)} من 604 صفحة</b><span>${(k/6.04).toFixed(1)}%</span></div><div class="bar"><b style="width:${k/6.04}%"></b></div><p class="mut">${lastNew(plan)?"ختام الحفظ: "+fmt(lastNew(plan)):"تم الحفظ بفضل الله"}</p></div>`;
   if(!S.remind.on)h+=`<div class="card row"><p class="sp">تذكير يومي بالورد</p><button class="btn2" data-a="remind">فعّله</button></div>`;

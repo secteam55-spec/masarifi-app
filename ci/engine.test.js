@@ -24,4 +24,6 @@ const pre=E.juzAtoms(30);g=run({},pre);assert.equal(got(g).length,E.A.length-pre
 g=run({},E.order("rev"));assert.equal(g.filter(r=>r.k==="final").length,60);
 assert.equal(L.generate(L.defaults(),"2027-01-16").length,1210); // the version 1.1 plan, for its saved progress
 assert.equal(Object.keys(V.JUZ_LISTS).length,30);assert.equal(Object.keys(V.PAGE_VIDEOS).length,23);
+g=run();for(const x of g)for(const v of [x.r,x.f])if(v)assert(v.t&&/[ء-ي]/.test(v.t),x.d);
+assert.equal(g[1].r.t,"الناس، الفلق، الإخلاص");
 console.log("planner ok");

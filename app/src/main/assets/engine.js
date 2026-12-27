@@ -21,7 +21,7 @@ const Engine=(D=>{
   const defaults=()=>({start:"2027-01-16",order:"rev",pace:1,days:[6,0,1,2,3],near:10,far:20,firm:true,pre:[],
     breaks:D.breaks.map(([t,from,to],i)=>({id:"b"+i,t,from,to}))});
   const pagesOf=ids=>[...new Set(ids.map(i=>A[i][3]))].sort((a,b)=>a-b);
-  const review=ids=>{const s=ids.map(i=>A[i][0]);return {p:pagesOf(ids),s:[Math.min(...s),Math.max(...s)]}};
+  const review=ids=>({p:pagesOf(ids),t:describe(ids)});
 
   /* One day's new portion: whole page-pieces of a surah where the pace allows it, joined with
      what follows while the day stays about the chosen size. */
@@ -59,7 +59,7 @@ const Engine=(D=>{
       const row={d:str(n),k:"",n:[],r:null,f:null,z:{since,firm,fin,far:done[fp>=cut?0:fp]}};
       if(i>=queue.length&&!adha){
         if(fin>=60)break;
-        row.k=FINAL;row.f={p:juzPages(fin%30+1),s:null};fin++;
+        row.k=FINAL;row.f=review(juzAtoms(fin%30+1));fin++;
         rows.push(row);n++;continue;
       }
       if(on(RAM,n)){row.k=RAM;since=0;firm=0}
@@ -102,7 +102,12 @@ const Engine=(D=>{
     for(const p of ps){const l=o[o.length-1];if(l&&p===l[1]+1)l[1]=p;else o.push([p,p])}
     return o.map(([a,b])=>a===b?""+a:a+"-"+b).join(" ، ");
   }
-  const surahs=r=>!r.s?"":r.s[0]===r.s[1]?name(r.s[0]):name(r.s[1])+" إلى "+name(r.s[0]);
-  return {NEW,CATCH,RECITE,FIRM,RAM,ADHA,FREE,FINAL,ORDERS,A,total,byPage,bySurah,order,portions,day,str,wd,juzOf,juzPages,juzAtoms,pagesOf,defaults,generate,label,range,surahs};
+  /* What to review, by name: each surah with its ayat, or "from ... to ..." when there are many. */
+  function describe(ids){
+    const l=label(ids).split("، ");
+    return l.length<=5?l.join("، "):`من ${l[0]} إلى ${l[l.length-1]}`;
+  }
+  const names=v=>v.t||describe(v.p.flatMap(p=>byPage[p]));
+  return {NEW,CATCH,RECITE,FIRM,RAM,ADHA,FREE,FINAL,ORDERS,A,total,byPage,bySurah,order,portions,day,str,wd,juzOf,juzPages,juzAtoms,pagesOf,defaults,generate,label,range,describe,names};
 })(typeof DATA!=="undefined"?DATA:require("./data.js"));
 if(typeof module!=="undefined")module.exports=Engine;
