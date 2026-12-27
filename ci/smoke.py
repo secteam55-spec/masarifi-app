@@ -111,3 +111,17 @@ tap('text="وقعت فيها النهارده"')
 time.sleep(1)
 assert "slip" in json.dumps(data()["months"])
 print("quit habit logged")
+
+tap('text="إضافة عادة"')
+tap('resource-id="name"')
+adb("shell", "input", "text", "SmokeDays")
+time.sleep(1)
+adb("shell", "input", "keyevent", "BACK")  # hide the keyboard
+time.sleep(1)
+tap('resource-id="dm1"')
+for d in (0, 1, 2, 3, 4):
+    tap(f'resource-id="d{d}"')
+tap('text="حفظ"')
+item = [i for i in data()["items"].values() if i["name"] == "SmokeDays"][0]
+assert sorted(item["days"]) == [0, 1, 2, 3, 4], item
+print("chosen days logged")
