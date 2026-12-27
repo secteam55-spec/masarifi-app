@@ -111,6 +111,9 @@ tap('text="وقعت فيها النهارده"')
 time.sleep(1)
 assert "slip" in json.dumps(data()["months"])
 print("quit habit logged")
+for _ in range(4):  # back up to the add button
+    adb("shell", "input", "swipe", "540", "700", "540", "1800", "200")
+time.sleep(2)
 
 tap('text="إضافة عادة"')
 tap('resource-id="name"')
